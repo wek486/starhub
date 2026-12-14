@@ -1,14 +1,91 @@
 {
   "pages": [
-    { "path": "pages/market/index", "style": { "navigationBarTitleText": "星集市集" } },
-    { "path": "pages/errands/index", "style": { "navigationBarTitleText": "跑腿大厅", "enablePullDownRefresh": true } },
-    { "path": "pages/me/index", "style": { "navigationBarTitleText": "我的" } },
-    { "path": "pages/login/index", "style": { "navigationBarTitleText": "登录" } },
-    { "path": "pages/listing/index", "style": { "navigationBarTitleText": "商品详情" } },
-    { "path": "pages/errand/index", "style": { "navigationBarTitleText": "跑腿详情" } },
-    { "path": "pages/post/index", "style": { "navigationBarTitleText": "发布跑腿" } },
-    { "path": "pages/coupons/index", "style": { "navigationBarTitleText": "我的券" } },
-    { "path": "pages/notices/index", "style": { "navigationBarTitleText": "跑腿通知" } }
+    {
+      "path": "pages/market/index",
+      "style": {
+        "navigationBarTitleText": "星集市集"
+      }
+    },
+    {
+      "path": "pages/errands/index",
+      "style": {
+        "navigationBarTitleText": "跑腿大厅",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/community/index",
+      "style": {
+        "navigationBarTitleText": "校园社区",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/me/index",
+      "style": {
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/listing/index",
+      "style": {
+        "navigationBarTitleText": "商品详情"
+      }
+    },
+    {
+      "path": "pages/errand/index",
+      "style": {
+        "navigationBarTitleText": "跑腿详情"
+      }
+    },
+    {
+      "path": "pages/post/index",
+      "style": {
+        "navigationBarTitleText": "发布跑腿"
+      }
+    },
+    {
+      "path": "pages/coupons/index",
+      "style": {
+        "navigationBarTitleText": "我的券"
+      }
+    },
+    {
+      "path": "pages/notices/index",
+      "style": {
+        "navigationBarTitleText": "跑腿通知"
+      }
+    },
+    {
+      "path": "pages/topic/index",
+      "style": {
+        "navigationBarTitleText": "帖子"
+      }
+    },
+    {
+      "path": "pages/topic-new/index",
+      "style": {
+        "navigationBarTitleText": "发帖"
+      }
+    },
+    {
+      "path": "pages/event/index",
+      "style": {
+        "navigationBarTitleText": "活动详情"
+      }
+    },
+    {
+      "path": "pages/event-new/index",
+      "style": {
+        "navigationBarTitleText": "发起活动"
+      }
+    }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
@@ -21,9 +98,22 @@
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/market/index", "text": "市集" },
-      { "pagePath": "pages/errands/index", "text": "跑腿" },
-      { "pagePath": "pages/me/index", "text": "我的" }
+      {
+        "pagePath": "pages/market/index",
+        "text": "市集"
+      },
+      {
+        "pagePath": "pages/errands/index",
+        "text": "跑腿"
+      },
+      {
+        "pagePath": "pages/community/index",
+        "text": "社区"
+      },
+      {
+        "pagePath": "pages/me/index",
+        "text": "我的"
+      }
     ]
   }
 }

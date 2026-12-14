@@ -160,3 +160,17 @@ starhub:
         key: user
         capacity: 10
         rate-per-second: 2
+      # V0.12 community and events. A check-in code has 10^6 values: 5 tries at once, then one every 5 s
+      # per person, so guessing a code during an event is impractical.
+      - id: post-create-user
+        method: POST
+        path: /api/v1/posts
+        key: user
+        capacity: 5
+        rate-per-second: 0.1
+      - id: event-checkin-user
+        method: POST
+        path: /api/v1/events/{event}/checkin
+        key: user
+        capacity: 5
+        rate-per-second: 0.2

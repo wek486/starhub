@@ -37,3 +37,15 @@ export const RUNNER_STATE: Record<string, string> = {
 export function toast(title: string) {
   uni.showToast({ title, icon: 'none', duration: 2200 })
 }
+
+export const KIND: Record<string, { text: string; tone: string }> = {
+  POST: { text: '帖子', tone: 'blue' },
+  LOST: { text: '寻物', tone: 'amber' },
+  FOUND: { text: '招领', tone: 'green' },
+}
+
+export function when(iso: string) {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}

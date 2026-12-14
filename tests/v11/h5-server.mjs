@@ -1,11 +1,11 @@
-// Serves the built H5 client (apps/mobile/dist/build/h5) on 127.0.0.1:5185 and proxies /api to the
-// test gateway (V11_GATEWAY), like the production reverse proxy would: one origin for page and API.
+// Serves the built H5 client (apps/mobile/dist/build/h5) on 127.0.0.1:H5_PORT (default 5185) and proxies
+// /api to the test gateway (H5_GATEWAY or V11_GATEWAY), like a production reverse proxy: one origin for page and API.
 import http from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 
 const root = normalize(join(import.meta.dirname, '../../apps/mobile/dist/build/h5'))
-const gateway = new URL(process.env.V11_GATEWAY ?? 'http://127.0.0.1:8085')
+const gateway = new URL(process.env.H5_GATEWAY ?? process.env.V11_GATEWAY ?? 'http://127.0.0.1:8085')
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' }
 
 http.createServer(async (req, res) => {
@@ -26,4 +26,4 @@ http.createServer(async (req, res) => {
     res.writeHead(404)
     res.end()
   }
-}).listen(5185, '127.0.0.1')
+}).listen(Number(process.env.H5_PORT ?? 5185), '127.0.0.1')

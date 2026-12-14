@@ -45,6 +45,8 @@ try {
     if ($LASTEXITCODE) {throw 'Failed to configure reconcile permissions'}
     & mysql @client -e 'source infra/admin-v11.sql'
     if ($LASTEXITCODE) {throw 'Failed to configure runner review permissions'}
+    & mysql @client -e 'source infra/admin-v12.sql'
+    if ($LASTEXITCODE) {throw 'Failed to configure community moderation permissions'}
     $env:STARHUB_INTERNAL_KEY=(Get-Content "$state/internal.key" -Raw).Trim()
     $env:MYSQL_PWD=$null
     $env:STARHUB_ADMIN_INIT=Get-StarHubAdminKey 'admin' 10

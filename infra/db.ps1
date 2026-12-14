@@ -44,7 +44,7 @@ try {
     }
     & mysql @client -e 'SELECT 1' | Out-Null
     if ($LASTEXITCODE) {throw 'Cannot connect to the isolated demo database'}
-    foreach ($file in 'schema.sql','seed.sql','v03.sql','v04.sql','v05.sql','trade-demo.sql','v11.sql','errand-demo.sql') {
+    foreach ($file in 'schema.sql','seed.sql','v03.sql','v04.sql','v05.sql','trade-demo.sql','v11.sql','errand-demo.sql','v12.sql','community-demo.sql') {
         $sqlPath=(Join-Path $PSScriptRoot $file).Replace('\','/')
         & mysql @client -e "source $sqlPath"
         if ($LASTEXITCODE) {throw "Failed $file"}

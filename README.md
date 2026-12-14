@@ -4,7 +4,7 @@
 
 **一个“能讲清楚并发正确性、能从故障里恢复”的校园全栈项目**
 
-二手交易 · 限量抢券 · 即时聊天 · Windows 桌面端 · 小程序跑腿 · 若依管理后台
+二手交易 · 限量抢券 · 即时聊天 · Windows 桌面端 · 小程序跑腿 · 校园社区与活动签到 · 若依管理后台
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot)
@@ -38,6 +38,7 @@
 | **即时聊天** | 消息先落 MySQL，outbox 推送 WebSocket；Redis 记录节点路由；客户端按序号补齐 | 两个 IM 实例间推送、丢包/重复/延迟注入、实例崩溃重启后消息不丢不乱 |
 | **桌面离线** | Tauri + Rust：DPAPI 加密会话、按账号隔离的 SQLite、分片续传 | 断网重启只靠本地缓存显示会话，恢复后自动补齐；切号缓存隔离 |
 | **跑腿抢单** 🆕 | 抢单是一条条件更新；每次（重新）派单 `epoch+1`，跑腿员的每个动作都要带上 epoch | 3 轮 × 50 个跑腿员同时抢 → 每轮恰好 1 人成功；超时重派后旧跑腿员 409；12 次“截止瞬间取件”竞态无一双写 |
+| **活动报名** 🆕 | 报名、取消、签到都先锁活动行，计数与报名行同一事务变化；签到是带 `checked_in_at IS NULL` 的条件更新 | 200 人同时抢 50 个名额 → 恰好 50 人成功、计数等于行数；20 次连点签到只记一次；猜签到码被限流 |
 | **网关限流** | Redis 令牌桶，按用户 / IP / 活动多维度，Redis 不可用时可降级为本地桶 | 抢券、发消息、发跑腿都有 429 + `Retry-After`，前端用同一请求号重试 |
 
 还有：Spring Cloud Gateway 统一入口、Nacos 注册与动态配置、双实例下线验证、Elasticsearch 中文检索（CJK 分词）（高亮、联想、游标翻页，ES 宕机自动降级 MySQL）、Redis 详情缓存与失效重试、若依后台审核与权限隔离、请求 ID 全链路日志、阿里云 OSS 私有图片。
@@ -51,6 +52,10 @@
 | 小程序：市集 | 小程序：跑腿大厅 | 小程序：抢单成功 |
 |---|---|---|
 | <img src="docs/screens/mobile-market.png" width="260"/> | <img src="docs/screens/mobile-errands.png" width="260"/> | <img src="docs/screens/mobile-grabbed.png" width="260"/> |
+
+| 小程序：失物招领 | 小程序：发起人看签到码 | 小程序：签到成功 |
+|---|---|---|
+| <img src="docs/screens/mobile-lostfound.png" width="260"/> | <img src="docs/screens/mobile-event-code.png" width="260"/> | <img src="docs/screens/mobile-checkin.png" width="260"/> |
 
 更多：[聊天与桌面端截图](docs/v09-screens)
 
@@ -67,7 +72,7 @@ flowchart LR
   W & M & D --> G[Gateway :8080<br/>路由 · 令牌桶限流 · 去除伪造头]
   A --> R[RuoYi 后端 :8200<br/>权限 · 审计]
   R -- 内部密钥 --> C
-  G --> C[Core :8100<br/>账号 · 商品 · 订单 · 跑腿]
+  G --> C[Core :8100<br/>账号 · 商品 · 订单 · 跑腿 · 社区]
   G --> MK[Marketing :8130<br/>抢券 · 核销 · 对账]
   G --> IM[IM ×2 :8140<br/>WebSocket · outbox]
   C -- outbox --> MQ[(RabbitMQ)]
@@ -97,11 +102,11 @@ flowchart LR
 
 ```
 server/            Maven 多模块：gateway · core · search · marketing · im · common
-admin/             若依后端（含星集审核、活动、对账、跑腿员审核代理）
+admin/             若依后端（含星集审核、活动、对账、跑腿员审核、社区内容审核代理）
 apps/web/          学生网页端（市集、发布、订单、领券、核销、聊天）
 apps/admin-web/    若依前端
 apps/desktop/      Tauri 桌面聊天端
-apps/mobile/       uni-app 小程序 / H5（市集、我的券、跑腿）
+apps/mobile/       uni-app 小程序 / H5（市集、我的券、跑腿、社区、活动）
 infra/             建库与迁移 SQL、启动/停止脚本、各版本隔离验收脚本
 tests/             验收用的 Node 脚本（并发、故障注入、浏览器）
 docs/              路线图、技术设计、每个版本的交付与验收报告
@@ -141,14 +146,14 @@ npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-
 | student1 | 湖畔校区 | 买家；名下有一单待接的跑腿 |
 | student2 | 松林校区 | 验证跨校区数据隔离 |
 | student3 | 湖畔校区 | 卖家；已通过审核的跑腿员 |
-| admin | — | 若依管理员：商品审核、活动、对账、跑腿员审核 |
+| admin | — | 若依管理员：商品审核、活动、对账、跑腿员审核、社区内容审核 |
 | observer | — | 只读观察员，验证后台权限 |
 
 ```powershell
 (Get-Content .local/student1.key -Raw).Trim() | Set-Clipboard   # 复制 student1 的密码
 ```
 
-种子数据：两个校区、四个分类、10 件演示商品（`infra/seed.sql`、`infra/trade-demo.sql`），跑腿演示数据（`infra/errand-demo.sql`）。压测与验收脚本会在**临时库**里批量造账号（如 `v11u200001…200600`）和 1 万条商品，跑完即删，不碰演示库。
+种子数据：两个校区、四个分类、10 件演示商品（`infra/seed.sql`、`infra/trade-demo.sql`），跑腿演示数据（`infra/errand-demo.sql`）、社区与活动演示数据（`infra/community-demo.sql`）。压测与验收脚本会在**临时库**里批量造账号（如 `v11u200001…200600`）和 1 万条商品，跑完即删，不碰演示库。
 
 ## ✅ 验收是怎么做的
 
@@ -157,6 +162,8 @@ npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-
 ```powershell
 # 例：V0.11 跑腿与小程序（只需要 MySQL 13306）
 powershell -File infra/test-v11.ps1 -ServerRoot <打包好的副本>/server
+# 例：V0.12 社区与活动签到（加 -SkipUi 可跳过浏览器部分）
+powershell -File infra/test-v12.ps1 -ServerRoot <打包好的副本>/server
 ```
 
 | 版本 | 内容 | 报告 |
@@ -167,7 +174,8 @@ powershell -File infra/test-v11.ps1 -ServerRoot <打包好的副本>/server
 | V0.8 | 门店核销、对账与补偿、epoch 栅栏、网关限流 | [报告](docs/07-v08-report.md) |
 | V0.9 | 商品即时聊天：WebSocket、outbox、多实例路由、离线补齐 | [报告](docs/10-v09-report.md) |
 | V0.10 | Tauri 桌面端：DPAPI、SQLite 离线缓存、分片文件 | [报告](docs/11-v10-report.md) |
-| **V0.11** | **小程序 + 跑腿：资格审核、50 人抢单、超时重派、epoch 防旧跑腿员** | [报告](docs/12-v11-report.md) |
+| V0.11 | 小程序 + 跑腿：资格审核、50 人抢单、超时重派、epoch 防旧跑腿员 | [报告](docs/12-v11-report.md) |
+| **V0.12** | **校园社区：帖子、失物招领、举报自动隐藏；活动报名 200 抢 50、签到码签到** | [报告](docs/13-v12-report.md) |
 
 报告只用四种状态：`PASS` / `FAIL` / `BLOCKED` / `NOT RUN`。没有实际运行的项目不会写成通过，例如“在另一台 Windows 用户下安装桌面端”“微信真机（需要 AppID）”都明确标注为 `NOT RUN` 或 `BLOCKED`。
 
@@ -177,7 +185,7 @@ powershell -File infra/test-v11.ps1 -ServerRoot <打包好的副本>/server
 - [x] 第 9–10 周：网页聊天、Windows 桌面离线同步
 - [x] 第 11–12 周：uni-app 小程序、跑腿发布与抢单、超时重派、通知
 - [ ] 第 13 周：商家入驻申请与员工权限、核销流水报表
-- [ ] 第 14 周：社区帖子、失物招领、活动报名与签到
+- [x] 第 14 周：社区帖子、失物招领、活动报名与签到
 - [ ] 第 15 周：小程序扫码登录桌面端、通知中心
 - [ ] 第 16 周：备份还原、部署回滚演练、全链路日志
 
