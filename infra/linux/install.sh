@@ -156,4 +156,8 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t -q && systemctl enable -q nginx && systemctl reload-or-restart nginx
 wait_up http://127.0.0.1/api/v1/marketing/health marketing
 wait_up http://127.0.0.1/api/v1/im/health im
+echo "== demo coupon campaign (renewed daily by cron)"
+install -m 750 "$HERE/linux/demo-campaign.sh" "$APP/demo-campaign.sh"
+"$APP/demo-campaign.sh"
+echo "17 4 * * * root $APP/demo-campaign.sh >> /var/log/starhub/demo-campaign.log 2>&1" > /etc/cron.d/starhub-demo
 echo "StarHub is up: $ORIGIN/  (H5: $ORIGIN/h5/)"
