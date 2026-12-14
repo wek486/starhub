@@ -1,0 +1,68 @@
+server:
+  port: 8130
+  address: 127.0.0.1
+spring:
+  application.name: starhub-marketing
+  cloud:
+    nacos.discovery.enabled: false
+    loadbalancer.cache.enabled: false
+    openfeign.client.config.starhub-core:
+      connectTimeout: 500
+      readTimeout: 2000
+  task.scheduling.pool.size: 3
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 16379
+      timeout: 2s
+      connect-timeout: 2s
+  # Own logical database starhub_marketing and least-privilege account (SELECT, INSERT, UPDATE).
+  datasource:
+    url: ${MKT_DB_URL:jdbc:mysql://127.0.0.1:13306/starhub_marketing?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=UTC}
+    username: ${MKT_DB_USER:starhub_mkt}
+    password: ${MKT_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 12
+      connection-timeout: 3000
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5673
+    username: guest
+    password: guest
+    virtual-host: /
+
+# Core owns app_user; the campus is read through its existing GET /api/v1/me.
+starhub.core.url: ${CORE_URL:http://127.0.0.1:8100}
+starhub.marketing:
+  # Needs RabbitMQ (infra/native-start.ps1). Without it claims answer 503 instead of piling up.
+  async.enabled: ${STARHUB_MARKETING_ASYNC:true}
+  relay:
+    enabled: true
+    claim-idle-ms: 15000
+  worker.enabled: true
+  lifecycle.ms: 1000
+  compensation.ms: 2000
+  # V0.8 read-only reconciliation (scheduled; manual runs from RuoYi). Requests younger than
+  # grace-ms are always "in flight", never "lost".
+  reconcile:
+    enabled: true
+    ms: 60000
+    grace-ms: 120000
+    store-every-ms: 600000
+  # Optional RabbitMQ management API for the unacked count (the native demo broker has none: the
+  # workers' Redis BUSY markers are used instead). Example: http://127.0.0.1:15673
+  rabbit:
+    management-url: ${STARHUB_RABBIT_MANAGEMENT_URL:}
+  # V0.8 per-shop redemption limit after the membership check (the gateway limits staff and IP).
+  redeem:
+    shop-limit: ${STARHUB_REDEEM_SHOP_LIMIT:30}
+    shop-window-ms: 1000
+    limit-fail: open
+  # Test-only fault injection, off unless set on the command line by infra/test-v07.ps1 / test-v08.ps1.
+  fault:
+    halt-after-publish: 0
+    halt-after-commit: 0
+    confirm-lost-every: 0
+    ack-lost-every: 0
+    hold-before-commit-ms: 0
+    fail-redemption: false

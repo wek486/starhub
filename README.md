@@ -1,0 +1,196 @@
+<div align="center">
+
+# ⭐ 星集 StarHub
+
+**一个“能讲清楚并发正确性、能从故障里恢复”的校园全栈项目**
+
+二手交易 · 限量抢券 · 即时聊天 · Windows 桌面端 · 小程序跑腿 · 若依管理后台
+
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-Gateway%20%7C%20Nacos-6DB33F)
+![Vue](https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs)
+![Tauri](https://img.shields.io/badge/Tauri-2%20%2B%20Rust-24C8DB?logo=tauri)
+![uni-app](https://img.shields.io/badge/uni--app-H5%20%7C%20微信小程序-2B9939)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-Lua-DC382D?logo=redis&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-outbox-FF6600?logo=rabbitmq&logoColor=white)
+![Elasticsearch](https://img.shields.io/badge/Elasticsearch-CJK-005571?logo=elasticsearch)
+
+</div>
+
+<p align="center">
+  <img src="docs/screens/web-market.png" width="49%" alt="网页端校园市集"/>
+  <img src="docs/screens/web-chat.png" width="49%" alt="网页端商品聊天"/>
+</p>
+
+> 不是“能跑就行”的 CRUD。星集的每个版本都带着一份**隔离环境验收报告**：50 个人同时抢同一件商品只有一个成功、1000 人抢 100 张券数据库与 Redis 逐张对得上、MQ 停机后恢复不重复发券、IM 实例被杀掉后消息按序补齐、跑腿员超时后旧跑腿员再也碰不到那一单。所有结论都来自真实运行，没跑的项目老老实实标 `NOT RUN`。
+
+---
+
+## ✨ 亮点
+
+| 场景 | 怎么做到“只成功一次” | 验收里实际跑过的 |
+|---|---|---|
+| **二手预约** | 条件 `UPDATE … WHERE status='ON_SALE' AND version=?` + 生成列唯一索引兜底；`Idempotency-Key` 与订单同事务落库 | 50 个买家并发预约 → 1 单成功 49 冲突；旧的超时任务无法取消新预约 |
+| **限量抢券** | Redis Lua 原子预占资格 → 可靠转发 → 异步发券；epoch 栅栏防止旧实例复活 | 1000 个账号抢 100 张，库存、领取人数、券码三方核对一致；MQ 停机恢复后无重复发券 |
+| **门店核销** | 一张券一次核销，对账与补偿任务可安全重放 | 同一券并发核销只成功一次；对账发现异常可重试/退回/关闭 |
+| **即时聊天** | 消息先落 MySQL，outbox 推送 WebSocket；Redis 记录节点路由；客户端按序号补齐 | 两个 IM 实例间推送、丢包/重复/延迟注入、实例崩溃重启后消息不丢不乱 |
+| **桌面离线** | Tauri + Rust：DPAPI 加密会话、按账号隔离的 SQLite、分片续传 | 断网重启只靠本地缓存显示会话，恢复后自动补齐；切号缓存隔离 |
+| **跑腿抢单** 🆕 | 抢单是一条条件更新；每次（重新）派单 `epoch+1`，跑腿员的每个动作都要带上 epoch | 3 轮 × 50 个跑腿员同时抢 → 每轮恰好 1 人成功；超时重派后旧跑腿员 409；12 次“截止瞬间取件”竞态无一双写 |
+| **网关限流** | Redis 令牌桶，按用户 / IP / 活动多维度，Redis 不可用时可降级为本地桶 | 抢券、发消息、发跑腿都有 429 + `Retry-After`，前端用同一请求号重试 |
+
+还有：Spring Cloud Gateway 统一入口、Nacos 注册与动态配置、双实例下线验证、Elasticsearch 中文检索（CJK 分词）（高亮、联想、游标翻页，ES 宕机自动降级 MySQL）、Redis 详情缓存与失效重试、若依后台审核与权限隔离、请求 ID 全链路日志、阿里云 OSS 私有图片。
+
+## 📸 截图
+
+| 网页端：订单与面交 | 管理后台：商品审核 |
+|---|---|
+| ![订单](docs/screens/web-order.png) | ![审核](docs/screens/admin-review.png) |
+
+| 小程序：市集 | 小程序：跑腿大厅 | 小程序：抢单成功 |
+|---|---|---|
+| <img src="docs/screens/mobile-market.png" width="260"/> | <img src="docs/screens/mobile-errands.png" width="260"/> | <img src="docs/screens/mobile-grabbed.png" width="260"/> |
+
+更多：[聊天与桌面端截图](docs/v09-screens)
+
+## 🏗️ 架构
+
+```mermaid
+flowchart LR
+  subgraph Clients[五个端]
+    W[网页端<br/>Vue 3 + Vite]
+    M[小程序 / H5<br/>uni-app]
+    D[Windows 桌面<br/>Tauri 2 + Rust]
+    A[管理后台<br/>RuoYi-Vue3]
+  end
+  W & M & D --> G[Gateway :8080<br/>路由 · 令牌桶限流 · 去除伪造头]
+  A --> R[RuoYi 后端 :8200<br/>权限 · 审计]
+  R -- 内部密钥 --> C
+  G --> C[Core :8100<br/>账号 · 商品 · 订单 · 跑腿]
+  G --> MK[Marketing :8130<br/>抢券 · 核销 · 对账]
+  G --> IM[IM ×2 :8140<br/>WebSocket · outbox]
+  C -- outbox --> MQ[(RabbitMQ)]
+  MQ --> S[Search :8120] --> ES[(Elasticsearch)]
+  MQ --> MK
+  C & MK & IM --> DB[(MySQL<br/>每个服务独立库与账号)]
+  C & MK & IM & G --> RD[(Redis<br/>会话 · Lua · 路由 · 限流)]
+  C --> OSS[(阿里云 OSS<br/>私有图片)]
+  N[Nacos<br/>注册 · 配置] -.-> G & C & MK & IM & S
+```
+
+更细的设计（状态机、表结构、一致性论证）见 [技术设计](docs/02-design.md)。
+
+## 🧰 技术栈
+
+| 层 | 选型 |
+|---|---|
+| 后端 | Java 21 · Spring Boot 4.1 · Spring Security · Spring Cloud Gateway · OpenFeign · MyBatis · JdbcTemplate |
+| 中间件 | MySQL 8 · Redis（Lua、令牌桶）· RabbitMQ · Elasticsearch（CJK 分词）· Nacos · 阿里云 OSS |
+| 管理端 | RuoYi-Vue（Spring Boot）+ RuoYi-Vue3（Element Plus） |
+| 网页端 | Vue 3 · TypeScript · Vite · Playwright |
+| 桌面端 | Tauri 2 · Rust（reqwest、tokio-tungstenite、rusqlite、Windows DPAPI）· NSIS 安装包 |
+| 小程序 | uni-app（Vue 3）· 同一套代码构建 H5 与微信小程序 |
+| 测试 | JUnit 5 · Node 测试脚本 · Playwright · PowerShell 隔离验收脚本（临时库、临时 Redis、临时端口，结束自动清理） |
+
+## 📂 目录
+
+```
+server/            Maven 多模块：gateway · core · search · marketing · im · common
+admin/             若依后端（含星集审核、活动、对账、跑腿员审核代理）
+apps/web/          学生网页端（市集、发布、订单、领券、核销、聊天）
+apps/admin-web/    若依前端
+apps/desktop/      Tauri 桌面聊天端
+apps/mobile/       uni-app 小程序 / H5（市集、我的券、跑腿）
+infra/             建库与迁移 SQL、启动/停止脚本、各版本隔离验收脚本
+tests/             验收用的 Node 脚本（并发、故障注入、浏览器）
+docs/              路线图、技术设计、每个版本的交付与验收报告
+```
+
+## 🚀 快速开始（Windows）
+
+需要：JDK 21+、Maven 3.9、Node.js 24、MySQL 8 与 Redis 命令行（`mysqld`、`mysql`、`redis-server` 在 PATH 中）。搜索与抢券另需 RabbitMQ、Elasticsearch，可用 `infra/compose.yaml` 或 `infra/native-start.ps1`。
+
+```powershell
+git clone https://github.com/wek486/starhub.git
+cd starhub
+$env:STARHUB_STORAGE='local'     # 没有 OSS 凭据时图片存本地 .local/uploads
+./infra/start.ps1 -Build         # 初始化本地库、生成随机密码、构建并启动全部服务
+```
+
+打开 <http://127.0.0.1:5173> 学生端、<http://127.0.0.1:5174> 管理后台。停止：`./infra/stop.ps1`。
+
+**小程序 / H5**
+
+```powershell
+cd apps/mobile; npm ci
+npm run dev:h5                   # 浏览器打开 http://127.0.0.1:5176 ，/api 代理到网关 8080
+npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-weixin
+```
+
+**桌面端**：`cd apps/desktop; npm ci; npx tauri dev`。
+
+各服务的端口、环境变量、启动参数和故障演示步骤见 [开发与运维手册](docs/00-dev-guide.md)。
+
+## 🔑 测试账号与数据
+
+所有密码都在首次初始化时**随机生成**，保存在本机 `.local/*.key`（已被 `.gitignore` 排除），仓库里没有任何固定口令或云凭据。
+
+| 账号 | 校区 | 用途 |
+|---|---|---|
+| student1 | 湖畔校区 | 买家；名下有一单待接的跑腿 |
+| student2 | 松林校区 | 验证跨校区数据隔离 |
+| student3 | 湖畔校区 | 卖家；已通过审核的跑腿员 |
+| admin | — | 若依管理员：商品审核、活动、对账、跑腿员审核 |
+| observer | — | 只读观察员，验证后台权限 |
+
+```powershell
+(Get-Content .local/student1.key -Raw).Trim() | Set-Clipboard   # 复制 student1 的密码
+```
+
+种子数据：两个校区、四个分类、10 件演示商品（`infra/seed.sql`、`infra/trade-demo.sql`），跑腿演示数据（`infra/errand-demo.sql`）。压测与验收脚本会在**临时库**里批量造账号（如 `v11u200001…200600`）和 1 万条商品，跑完即删，不碰演示库。
+
+## ✅ 验收是怎么做的
+
+每个版本一个 PowerShell 脚本，全程使用独立的临时 MySQL 库与账号、独立 Redis 端口和独立服务端口，结束时（包括失败时）清理干净：
+
+```powershell
+# 例：V0.11 跑腿与小程序（只需要 MySQL 13306）
+powershell -File infra/test-v11.ps1 -ServerRoot <打包好的副本>/server
+```
+
+| 版本 | 内容 | 报告 |
+|---|---|---|
+| V0.1–V0.5 | 网关、登录与多设备会话、发布审核、预约面交、outbox + RabbitMQ、搜索服务 | [开发手册](docs/00-dev-guide.md) |
+| V0.6 | ES 中文检索、详情缓存、营销服务拆分、Nacos 双实例 | [验收](docs/08-v06-v07-v08-acceptance.md) |
+| V0.7 | 1000 人抢 100 张券：Lua 预占、可靠转发、异步发券 | [报告](docs/05-v07-report.md) |
+| V0.8 | 门店核销、对账与补偿、epoch 栅栏、网关限流 | [报告](docs/07-v08-report.md) |
+| V0.9 | 商品即时聊天：WebSocket、outbox、多实例路由、离线补齐 | [报告](docs/10-v09-report.md) |
+| V0.10 | Tauri 桌面端：DPAPI、SQLite 离线缓存、分片文件 | [报告](docs/11-v10-report.md) |
+| **V0.11** | **小程序 + 跑腿：资格审核、50 人抢单、超时重派、epoch 防旧跑腿员** | [报告](docs/12-v11-report.md) |
+
+报告只用四种状态：`PASS` / `FAIL` / `BLOCKED` / `NOT RUN`。没有实际运行的项目不会写成通过，例如“在另一台 Windows 用户下安装桌面端”“微信真机（需要 AppID）”都明确标注为 `NOT RUN` 或 `BLOCKED`。
+
+## 🗺️ 路线图
+
+- [x] 第 1–8 周：交易闭环、搜索、缓存、营销抢券、核销、对账恢复、限流（实习展示版）
+- [x] 第 9–10 周：网页聊天、Windows 桌面离线同步
+- [x] 第 11–12 周：uni-app 小程序、跑腿发布与抢单、超时重派、通知
+- [ ] 第 13 周：商家入驻申请与员工权限、核销流水报表
+- [ ] 第 14 周：社区帖子、失物招领、活动报名与签到
+- [ ] 第 15 周：小程序扫码登录桌面端、通知中心
+- [ ] 第 16 周：备份还原、部署回滚演练、全链路日志
+
+完整计划与取舍见 [路线图](docs/01-roadmap.md)。
+
+## ⚠️ 已知限制
+
+- 平台不收款：二手交易当面交付、跑腿酬金当面结算；真实支付、退款、学校身份对接不在当前范围。
+- 微信登录绑定需要小程序 AppID，本地演示统一使用账号密码，小程序端明确标注“未配置”。
+- 压测都在单机上完成（双实例同机），数字只代表本机环境。
+
+## 🤝 致谢
+
+管理后台基于 [RuoYi-Vue](https://gitee.com/y_project/RuoYi-Vue)（MIT，见 `admin/LICENSE`）。
+
+如果这个项目对你理解“并发下怎样才算正确”有帮助，欢迎点个 ⭐ Star！

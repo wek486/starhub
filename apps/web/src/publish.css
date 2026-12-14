@@ -1,0 +1,223 @@
+.product-photo {
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+  background: #eaf0fa;
+  object-fit: cover;
+  border-radius: 18px;
+  width: 100%;
+  aspect-ratio: 320/218;
+}
+.gallery > .product-photo {
+  object-fit: contain;
+}
+.gallery > div,
+.pub-title,
+.actions,
+.my-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.gallery > div {
+  gap: 8px;
+  margin-top: 12px;
+}
+.gallery button {
+  padding: 0;
+  width: 15%;
+  border-radius: 8px;
+}
+.gallery button[aria-pressed='true'] {
+  outline: 2px solid var(--blue);
+}
+.gallery button img {
+  border-radius: 8px;
+  aspect-ratio: 1;
+}
+.pub-title {
+  margin: 34px 0 24px;
+  flex-wrap: wrap;
+}
+.pub-title h1 {
+  margin: 0 auto 0 0;
+}
+.pub-title a:not(.primary),
+.my-item a,
+.my-item button,
+.draft {
+  color: var(--blue);
+  font-weight: 600;
+}
+.pub-title .primary:hover {
+  color: white;
+}
+.publishing {
+  max-width: 1060px;
+  padding-bottom: 50px;
+}
+.publishing fieldset {
+  padding: 0;
+  border: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 6%;
+  min-width: 0;
+}
+.publishing h2 {
+  margin: 0 0 14px;
+}
+.uploads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.uploads > div,
+.uploads > label {
+  position: relative;
+}
+.uploads > label {
+  aspect-ratio: 1;
+  background: #edf3ff;
+  border: 1px dashed #648ee3;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--blue);
+}
+.uploads > label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.uploads input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  cursor: pointer;
+}
+.uploads .product-photo {
+  aspect-ratio: 1;
+}
+.uploads button,
+.uploads small {
+  position: absolute;
+  padding: 6px;
+  border-radius: 12px;
+  background: white;
+  right: 8px;
+  top: 8px;
+}
+.uploads small {
+  left: 8px;
+  right: auto;
+}
+.fields {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.fields label {
+  display: grid;
+  gap: 9px;
+  font-weight: 600;
+  min-width: 0;
+}
+.fields input,
+.fields select,
+.fields textarea {
+  font: inherit;
+  font-weight: 400;
+  appearance: auto;
+  padding: 13px;
+  border-radius: 10px;
+  border: 1px solid #c7d2e3;
+  background: white;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.actions .primary {
+  order: 3;
+}
+.actions .draft {
+  margin-left: auto;
+}
+.my-item {
+  border-bottom: 1px solid #dde4ed;
+  padding: 18px 0;
+}
+.my-item .product-photo {
+  width: 120px;
+}
+.my-item div {
+  flex: 1;
+  min-width: 0;
+}
+.my-item h2 {
+  margin: 6px 0;
+}
+.my-item p,
+.publishing [role='alert'] {
+  color: #a33824;
+}
+.my-item h2,
+.my-item p,
+.grid h2,
+.detail h1,
+.detail p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 730px) {
+  .pub-title {
+    gap: 10px;
+    margin: 22px 0;
+    font-size: 14px;
+  }
+  .pub-title .primary,
+  .actions .primary {
+    padding: 11px;
+  }
+  .pub-title h1 {
+    font-size: 22px;
+  }
+  .publishing fieldset {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .uploads {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .uploads label,
+  .actions,
+  .my-item {
+    font-size: 13px;
+  }
+  .my-item .product-photo {
+    width: 72px;
+    aspect-ratio: 1;
+  }
+  .my-item {
+    gap: 8px;
+  }
+  .actions {
+    gap: 2px;
+  }
+}
+@media (max-width: 410px) {
+  .pub-title h1 small {
+    display: none;
+  }
+}

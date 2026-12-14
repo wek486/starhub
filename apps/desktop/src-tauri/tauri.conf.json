@@ -1,0 +1,45 @@
+{
+  "productName": "StarHub",
+  "version": "0.10.0",
+  "identifier": "com.starhub.chat",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "星集 · 消息",
+        "width": 1150,
+        "height": 760,
+        "minWidth": 860,
+        "minHeight": 580
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: https: http://127.0.0.1:*; style-src 'self' 'unsafe-inline'",
+      "capabilities": [
+        {
+          "identifier": "main-window",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "core:default"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}

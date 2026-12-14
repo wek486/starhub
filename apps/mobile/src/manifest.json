@@ -1,0 +1,17 @@
+{
+  "name": "星集校园",
+  "appid": "",
+  "description": "StarHub campus: second-hand listings, merchant coupons and errands",
+  "versionName": "0.11.0",
+  "versionCode": "110",
+  "vueVersion": "3",
+  "h5": {
+    "title": "星集 · 校园",
+    "router": { "mode": "hash", "base": "./" }
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "urlCheck": false, "es6": true, "minified": true },
+    "usingComponents": true
+  }
+}

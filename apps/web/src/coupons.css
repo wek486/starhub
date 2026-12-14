@@ -1,0 +1,169 @@
+.coupons .pub-title a {
+  color: var(--blue);
+}
+.coupons .trade-row svg:first-child,
+.coupons .voucher > svg {
+  width: 52px;
+  height: 52px;
+  padding: 12px;
+  border-radius: 14px;
+  color: var(--blue);
+  background: #e6efff;
+  flex: none;
+}
+.coupons .trade-row small,
+.coupons .voucher small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.coupons .phase {
+  color: var(--blue);
+}
+.coupons .phase.SOLD_OUT,
+.coupons .phase.ENDED,
+.coupons .phase.PAUSED {
+  color: var(--muted);
+}
+.coupons .source {
+  display: block;
+  margin-top: 14px;
+  color: var(--muted);
+}
+.coupons dd small {
+  color: var(--muted);
+  margin-left: 4px;
+}
+.claim-box {
+  border: 1px solid #dce4f1;
+  border-radius: 16px;
+  padding: 20px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.claim-box h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 19px;
+}
+.claim-box p {
+  margin: 0;
+}
+.claim-box a,
+.coupons .link {
+  color: var(--blue);
+  text-decoration: underline;
+  display: inline;
+}
+.claim-box .primary {
+  min-width: 160px;
+  justify-content: center;
+}
+.claim-box .primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.code {
+  font-family: Consolas, 'Courier New', monospace;
+  letter-spacing: 0.08em;
+  color: #172844;
+}
+.voucher {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 0;
+  border-bottom: 1px solid #dce4f1;
+}
+.voucher div {
+  flex: 1;
+  min-width: 0;
+}
+.voucher h2 {
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 730px) {
+  .coupons .trade-row svg:first-child,
+  .coupons .voucher > svg {
+    width: 42px;
+    height: 42px;
+    padding: 9px;
+  }
+  .voucher {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .claim-box .primary {
+    width: 100%;
+  }
+}
+
+/* V0.8: voucher status, masked code and the full-screen redemption code. */
+.coupons .status {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: 2px;
+  color: #13723a;
+  background: #e3f5ea;
+}
+.coupons .status.REDEEMED {
+  color: var(--muted);
+  background: #eef1f6;
+}
+.coupons .status.EXPIRED {
+  color: #9a4b12;
+  background: #fbeee2;
+}
+.voucher.REDEEMED h2,
+.voucher.EXPIRED h2,
+.voucher.REDEEMED .code,
+.voucher.EXPIRED .code {
+  color: var(--muted);
+}
+.show-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.code-dialog {
+  text-align: center;
+}
+.code-dialog .code.big {
+  display: block;
+  margin: 22px 0 12px;
+  font-size: clamp(26px, 8vw, 34px);
+  letter-spacing: 0.12em;
+  overflow-wrap: anywhere;
+}
+.code-dialog small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.code-dialog .primary {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 730px) {
+  /* Text on its own row, then the masked code and the button below it. */
+  .voucher div {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .voucher .code {
+    margin-left: 52px;
+  }
+  .show-code {
+    margin-left: auto;
+  }
+}

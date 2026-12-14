@@ -1,0 +1,11 @@
+spring:
+  cloud:
+    nacos:
+      server-addr: ${STARHUB_NACOS_ADDR:127.0.0.1:8848}
+      username: ${STARHUB_NACOS_USERNAME:nacos}
+      password: ${STARHUB_NACOS_PASSWORD}
+      discovery:
+        enabled: true
+        ip: 127.0.0.1
+        group: STARHUB
+starhub.search.url: ''

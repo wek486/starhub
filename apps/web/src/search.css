@@ -1,0 +1,88 @@
+.notice {
+  margin: -8px 0 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff6e0;
+  color: #6b4a00;
+  font-size: 14px;
+}
+.price-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -10px 0 26px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.price-range label {
+  gap: 4px;
+  background: #f1f5fb;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+.price-range label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.price-range input {
+  width: 6.5em;
+  outline: none;
+  color: #182e50;
+}
+.price-range small[role='alert'] {
+  color: #b4233c;
+}
+.price-range button {
+  color: var(--blue);
+  font-size: 14px;
+}
+mark {
+  background: #fff0a8;
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.excerpt {
+  margin: -2px 4px 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.grid h2 {
+  overflow-wrap: anywhere;
+}
+.more {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 36px 0 0;
+}
+.more > button,
+.more p button {
+  padding: 10px 22px;
+  border-radius: 22px;
+  background: #eef3fd;
+  color: var(--blue);
+  font-size: 15px;
+}
+.more > button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+@media (max-width: 730px) {
+  .price-range {
+    margin: -6px 0 18px;
+  }
+  .price-range input {
+    width: 5.2em;
+  }
+  .excerpt {
+    margin: 0 0 6px;
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,46 @@
+server:
+  port: 8100
+aliyun:
+  oss:
+    region: ${STARHUB_OSS_REGION:cn-beijing}
+    bucket: ${STARHUB_OSS_BUCKET:mistom}
+spring:
+  cloud:
+    nacos.discovery.enabled: false
+    loadbalancer.cache.enabled: false
+    openfeign.client.config.starhub-search:
+      connectTimeout: 400
+      readTimeout: 1200
+  task.scheduling.pool.size: 3
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 16379
+      timeout: 2s
+      connect-timeout: 2s
+  application:
+    name: starhub-core
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+mybatis:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    arg-name-based-constructor-auto-mapping: true
+    map-underscore-to-camel-case: true
+
+starhub.search.url: ${STARHUB_SEARCH_URL:http://127.0.0.1:8120}
+# Redis detail cache. Set false to measure the uncached baseline.
+starhub.listing-cache.enabled: ${STARHUB_LISTING_CACHE:true}
+
+spring.rabbitmq:
+  host: 127.0.0.1
+  port: 5673
+  username: guest
+  password: guest
+  virtual-host: /

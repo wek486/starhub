@@ -1,0 +1,30 @@
+name: StarHub build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp -f server/pom.xml verify
+      - run: mvn -B -ntp -f admin/pom.xml verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/admin-web/package-lock.json
+            apps/mobile/package-lock.json
+      - run: npm ci --legacy-peer-deps && npm run build
+        working-directory: apps/web
+      - run: npm ci --legacy-peer-deps && npm run build:prod
+        working-directory: apps/admin-web
+      - run: npm ci && npm run build:h5 && npm run build:mp-weixin
+        working-directory: apps/mobile

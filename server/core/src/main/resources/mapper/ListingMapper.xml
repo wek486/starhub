@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.starhub.core.ListingMapper">
+    <sql id="columns">
+        l.id, l.title, l.description, l.price_cent, l.category_id,
+        c.name AS category_name, l.published_at, l.status, l.version, l.reason, l.campus_id, l.seller_id,
+        (SELECT GROUP_CONCAT(i.object_key ORDER BY i.position)
+           FROM listing_image i WHERE i.listing_id=l.id) AS image_keys
+    </sql>
+    <sql id="visible">
+        FROM listing l
+        JOIN category c ON c.id = l.category_id
+        WHERE l.campus_id = #{campusId} AND l.status = 'ON_SALE'
+    </sql>
+    <sql id="criteria">
+        <if test="categoryId != null">AND l.category_id = #{categoryId}</if>
+        <if test="minPriceCent != null">AND l.price_cent &gt;= #{minPriceCent}</if>
+        <if test="maxPriceCent != null">AND l.price_cent &lt;= #{maxPriceCent}</if>
+    </sql>
+
+    <select id="findPage" resultType="com.starhub.core.Listing">
+        SELECT <include refid="columns"/>
+        <include refid="visible"/>
+        ORDER BY l.published_at DESC, l.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) <include refid="visible"/>
+    </select>
+
+    <select id="findOne" resultType="com.starhub.core.Listing">
+        SELECT <include refid="columns"/>
+        <include refid="visible"/>
+        AND l.id = #{id}
+    </select>
+
+    <select id="visible" resultType="com.starhub.core.Listing">
+        SELECT <include refid="columns"/>
+        <include refid="visible"/>
+        <include refid="criteria"/>
+        AND l.id IN
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </select>
+
+    <select id="browse" resultType="com.starhub.core.Listing">
+        SELECT <include refid="columns"/>
+        <include refid="visible"/>
+        <include refid="criteria"/>
+        <if test="q != null and q != ''">
+            AND (LOCATE(#{q},l.title)&gt;0 OR LOCATE(#{q},l.description)&gt;0)
+        </if>
+        <if test="afterTime != null">
+            AND (l.published_at &lt; #{afterTime} OR (l.published_at = #{afterTime} AND l.id &lt; #{afterId}))
+        </if>
+        ORDER BY l.published_at DESC, l.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="suggest" resultType="com.starhub.core.Listing">
+        SELECT <include refid="columns"/>
+        <include refid="visible"/>
+        AND LOCATE(#{q},l.title)&gt;0
+        ORDER BY l.published_at DESC, l.id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

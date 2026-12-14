@@ -1,0 +1,138 @@
+.wrap.trades {
+  max-width: 900px;
+  padding-bottom: 48px;
+}
+.buy-actions,
+.trade-product,
+.trade-row,
+.trade-status {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.buy-actions {
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.buy-actions a,
+.detail dialog a,
+.trades nav a[aria-current],
+.trade-row b {
+  color: var(--blue);
+}
+.trades nav {
+  border-bottom: 1px solid #dce4f1;
+  justify-content: start;
+  gap: 28px;
+}
+.trades nav a {
+  padding: 10px 4px;
+}
+.trades nav a[aria-current] {
+  border-bottom: 3px solid;
+  font-weight: 700;
+}
+.trades h2 {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+.trades p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.trades [role='alert'] {
+  color: #ac3521;
+}
+.trade-status {
+  flex-wrap: wrap;
+  background: #e6efff;
+  border-radius: 16px;
+  padding: 20px;
+  gap: 8px;
+}
+.trade-status h2,
+.trade-status p {
+  margin: 0;
+}
+.trade-status strong {
+  margin-left: auto;
+}
+.trade-status p {
+  width: 100%;
+  color: #354e72;
+}
+.trade-product,
+.trade-row {
+  padding: 20px 0;
+  border-bottom: 1px solid #dce4f1;
+}
+.trade-row div:first-of-type,
+.trade-product div {
+  flex: 1;
+  min-width: 0;
+}
+.trade-row div:last-of-type {
+  text-align: right;
+}
+.trade-row strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 17px;
+}
+.trade-row svg:first-child,
+.trade-row .product-photo {
+  width: 120px;
+  border-radius: 12px;
+}
+.trade-product > svg,
+.trade-product .product-photo {
+  width: 34%;
+  border-radius: 16px;
+  object-fit: contain;
+}
+.trades dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  font-size: 15px;
+  margin: 26px 0;
+}
+.trades dt {
+  color: var(--muted);
+}
+.trades dd {
+  margin: 0;
+  text-align: right;
+}
+@media (max-width: 730px) {
+  .trade-row,
+  .trade-product {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .trade-row svg:first-child,
+  .trade-row .product-photo {
+    width: 72px;
+  }
+  .trade-product {
+    align-items: start;
+  }
+  .trade-row > svg:last-child {
+    display: none;
+  }
+  .pub-title h1 small {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .pub-title {
+    gap: 7px;
+  }
+  .pub-title h1 {
+    font-size: 19px;
+  }
+  .pub-title .primary {
+    padding: 9px;
+  }
+}

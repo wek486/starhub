@@ -1,0 +1,29 @@
+{
+  "pages": [
+    { "path": "pages/market/index", "style": { "navigationBarTitleText": "星集市集" } },
+    { "path": "pages/errands/index", "style": { "navigationBarTitleText": "跑腿大厅", "enablePullDownRefresh": true } },
+    { "path": "pages/me/index", "style": { "navigationBarTitleText": "我的" } },
+    { "path": "pages/login/index", "style": { "navigationBarTitleText": "登录" } },
+    { "path": "pages/listing/index", "style": { "navigationBarTitleText": "商品详情" } },
+    { "path": "pages/errand/index", "style": { "navigationBarTitleText": "跑腿详情" } },
+    { "path": "pages/post/index", "style": { "navigationBarTitleText": "发布跑腿" } },
+    { "path": "pages/coupons/index", "style": { "navigationBarTitleText": "我的券" } },
+    { "path": "pages/notices/index", "style": { "navigationBarTitleText": "跑腿通知" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#F6F8FC",
+    "backgroundColor": "#F6F8FC"
+  },
+  "tabBar": {
+    "color": "#6B7280",
+    "selectedColor": "#2563EB",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/market/index", "text": "市集" },
+      { "pagePath": "pages/errands/index", "text": "跑腿" },
+      { "pagePath": "pages/me/index", "text": "我的" }
+    ]
+  }
+}

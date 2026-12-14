@@ -1,0 +1,65 @@
+server:
+  port: 8140
+  address: 127.0.0.1
+  shutdown: graceful
+spring:
+  application.name: starhub-im
+  lifecycle.timeout-per-shutdown-phase: 5s
+  cloud:
+    nacos.discovery.enabled: false
+    loadbalancer.cache.enabled: false
+    openfeign.client.config.starhub-core:
+      connectTimeout: 500
+      readTimeout: 2000
+  task.scheduling.pool.size: 3
+  data:
+    redis:
+      # Core's session store (starhub:v2:sid:*) is read here so logout and device removal apply to
+      # chat too. IM keys live under starhub.im.redis-prefix.
+      host: ${STARHUB_REDIS_HOST:127.0.0.1}
+      port: ${STARHUB_REDIS_PORT:16379}
+      timeout: 2s
+      connect-timeout: 2s
+  # Own logical database starhub_im and least-privilege account (SELECT, INSERT, UPDATE).
+  datasource:
+    url: ${IM_DB_URL:jdbc:mysql://127.0.0.1:13306/starhub_im?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=UTC}
+    username: ${IM_DB_USER:starhub_im}
+    password: ${IM_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 16
+      connection-timeout: 3000
+
+# Core owns listings and accounts; IM asks its internal read-only endpoints (never routed by the
+# gateway) with the shared internal key. A blank URL (Nacos profile) uses Spring Cloud LoadBalancer.
+starhub.core.url: ${CORE_URL:http://127.0.0.1:8100}
+starhub.im:
+  redis-prefix: 'starhub:im:'
+  # Browser origins allowed to open the chat socket (the Vite dev server forwards the page origin).
+  allowed-origins: ${STARHUB_IM_ORIGINS:http://127.0.0.1:5173,http://localhost:5173}
+  text-limit: 1000
+  page-limit: 100
+  ticket-ttl-ms: 30000
+  auth-timeout-ms: 5000
+  # The client pings every heartbeat-ms; a socket silent for idle-timeout-ms is closed.
+  heartbeat-ms: 20000
+  idle-timeout-ms: 65000
+  # Sockets are closed with 4002 after this age and reconnect with a fresh ticket (fresh access token).
+  max-connection-age-ms: 1800000
+  # Logout / device removal check of every open socket, and online-route refresh.
+  sweep-ms: 2000
+  route-ttl-ms: 45000
+  # Listing facts from Core are reused this long for send checks (conversation creation is always fresh).
+  listing-cache-ms: 3000
+  user-cache-ms: 300000
+  outbox:
+    relay-ms: 1000
+    first-retry-ms: 2000
+    max-backoff-ms: 30000
+    batch: 200
+  # Test-only fault injection, all off unless set on the command line by infra/test-v09.ps1.
+  fault:
+    drop-push-every: 0
+    duplicate-push-every: 0
+    fail-publish-every: 0
+    delay-push-max-ms: 0
+    fail-after-insert: false

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.starhub.core.PublishingMapper">
+    <sql id="base">
+        SELECT <include refid="com.starhub.core.ListingMapper.columns"/>
+        FROM listing l JOIN category c ON c.id=l.category_id
+    </sql>
+    <select id="byId" resultType="com.starhub.core.Listing">
+        <include refid="base"/> WHERE l.id=#{id}
+    </select>
+    <select id="mine" resultType="com.starhub.core.Listing">
+        <include refid="base"/> WHERE l.seller_id=#{sellerId} ORDER BY l.updated_at DESC,l.id DESC
+    </select>
+    <select id="queue" resultType="com.starhub.core.Listing">
+        <include refid="base"/> WHERE l.seller_id IS NOT NULL AND l.campus_id IN (1,2)
+            AND l.status=#{status} ORDER BY l.updated_at DESC,l.id DESC
+    </select>
+</mapper>

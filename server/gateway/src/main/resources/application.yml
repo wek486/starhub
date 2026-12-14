@@ -1,0 +1,162 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: starhub-gateway
+  # V0.8: shared rate-limit buckets and the read-only session lookup (Core's starhub:v2:sid:* hash).
+  data:
+    redis:
+      host: ${STARHUB_REDIS_HOST:127.0.0.1}
+      port: ${STARHUB_REDIS_PORT:16379}
+      timeout: 1s
+      connect-timeout: 1s
+  cloud:
+    nacos.discovery.enabled: false
+    gateway:
+      server:
+        webflux:
+          # V0.9: browser pages allowed to open the chat socket through the gateway (the IM service
+          # checks its own list again). Same-origin upgrades through the Vite proxy always pass.
+          websocket:
+            allowed-origins: ${STARHUB_WS_ORIGINS:http://127.0.0.1:5173,http://localhost:5173}
+          routes:
+            - id: admin
+              uri: http://127.0.0.1:8200
+              predicates:
+                - Path=/admin-api/**
+              filters:
+                - StripPrefix=1
+                - RemoveRequestHeader=Cookie
+            # Must win over the Core catch-all below: lower order is matched first.
+            - id: marketing
+              uri: ${marketing.uri:http://127.0.0.1:8130}
+              order: -1
+              predicates:
+                - Path=/api/v1/marketing,/api/v1/marketing/**,/api/v1/merchant,/api/v1/merchant/**
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RemoveRequestHeader=X-Demo-User
+                - RemoveRequestHeader=X-User-Id
+                - RemoveRequestHeader=X-Operator-Id
+                - RemoveRequestHeader=X-Internal-Key
+            # V0.9 chat: HTTP API and the WebSocket upgrade of /api/v1/im/ws (same route; the gateway
+            # switches http/lb to ws for upgrade requests). The socket carries no credential in its URL:
+            # its first frame presents a one-time ticket from POST /api/v1/im/tickets.
+            - id: im
+              uri: ${im.uri:http://127.0.0.1:8140}
+              order: -1
+              predicates:
+                - Path=/api/v1/im,/api/v1/im/**,/api/v1/conversations,/api/v1/conversations/**
+              filters:
+                - RemoveRequestHeader=Cookie
+                - RemoveRequestHeader=X-Demo-User
+                - RemoveRequestHeader=X-User-Id
+                - RemoveRequestHeader=X-Operator-Id
+                - RemoveRequestHeader=X-Internal-Key
+            - id: core
+              uri: ${core.uri:http://127.0.0.1:8100}
+              predicates:
+                - Path=/api/v1/**
+              filters:
+                - RemoveRequestHeader=X-Demo-User
+                - RemoveRequestHeader=X-User-Id
+                - RemoveRequestHeader=X-Operator-Id
+                - RemoveRequestHeader=X-Internal-Key
+
+# V0.8 gateway rate limiting. Token buckets in the shared Redis; every matching rule must have a
+# token. Keys: user (Core session user; IP when no live session), ip, campaign (path variable), global.
+# trusted-proxies: only these direct peers may supply X-Forwarded-For. The demo trusts loopback
+# because the Vite dev server (same machine) is the only front; an Internet-facing deployment lists
+# exactly its own proxies here. fail-mode while Redis is unreachable: local | open | closed.
+starhub:
+  ratelimit:
+    enabled: ${STARHUB_RATELIMIT_ENABLED:true}
+    fail-mode: ${STARHUB_RATELIMIT_FAIL_MODE:local}
+    redis-timeout-ms: 200
+    session-cache-ms: 30000
+    trusted-proxies: ${STARHUB_TRUSTED_PROXIES:127.0.0.1,0:0:0:0:0:0:0:1}
+    rules:
+      - id: claim-user
+        method: POST
+        path: /api/v1/marketing/campaigns/{campaign}/claims
+        key: user
+        capacity: 5
+        rate-per-second: 1
+      - id: claim-ip
+        method: POST
+        path: /api/v1/marketing/campaigns/{campaign}/claims
+        key: ip
+        capacity: 60
+        rate-per-second: 30
+      - id: claim-campaign
+        method: POST
+        path: /api/v1/marketing/campaigns/{campaign}/claims
+        key: campaign
+        capacity: 400
+        rate-per-second: 300
+      - id: poll-user
+        method: GET
+        path: /api/v1/marketing/claims/{request}
+        key: user
+        capacity: 20
+        rate-per-second: 5
+      - id: redeem-user
+        method: POST
+        path: /api/v1/merchant/vouchers/{action}
+        key: user
+        capacity: 10
+        rate-per-second: 5
+      - id: redeem-ip
+        method: POST
+        path: /api/v1/merchant/vouchers/{action}
+        key: ip
+        capacity: 30
+        rate-per-second: 15
+      # V0.9 chat. Sending is idempotent (clientMsgId), so a 429 only delays the message: the page
+      # retries after Retry-After with the same clientMsgId.
+      - id: im-send-user
+        method: POST
+        path: /api/v1/conversations/{conversation}/messages
+        key: user
+        capacity: 40
+        rate-per-second: 10
+      - id: im-open-user
+        method: POST
+        path: /api/v1/conversations
+        key: user
+        capacity: 20
+        rate-per-second: 2
+      - id: im-ticket-user
+        method: POST
+        path: /api/v1/im/tickets
+        key: user
+        capacity: 30
+        rate-per-second: 2
+      # Allow one complete 50 MiB upload in a burst. Each PUT is checked against
+      # its expected length (at most 1 MiB) by IM before it starts a DB transaction.
+      - id: im-files-user
+        method: POST
+        path: /api/v1/im/files
+        key: user
+        capacity: 10
+        rate-per-second: 1
+      - id: im-parts-user
+        method: PUT
+        path: /api/v1/im/files/{upload}/parts/{index}
+        key: user
+        capacity: 60
+        rate-per-second: 12
+      # V0.11 errands. Posting is idempotent (Idempotency-Key): 5 at once, then one every 5 s.
+      # Grabbing: each runner at most 10 at once; contention between runners is decided by Core.
+      - id: errand-post-user
+        method: POST
+        path: /api/v1/errands
+        key: user
+        capacity: 5
+        rate-per-second: 0.2
+      - id: errand-grab-user
+        method: POST
+        path: /api/v1/errands/{errand}/grab
+        key: user
+        capacity: 10
+        rate-per-second: 2

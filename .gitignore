@@ -1,0 +1,42 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+.claude/
+
+# Dependencies and build output
+target/
+node_modules/
+dist/
+unpackage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+apps/desktop/src-tauri/target/
+
+# Installers and binaries
+*.exe
+*.msi
+*.jar
+*.zip
+*.7z
+
+# Local state, keys and secrets: never commit
+.local/
+.env*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+session.bin
+*.sqlite
+*.sqlite3
+*.db
+*.rdb
+*.aof
+*.log
+
+# Personal design-tool state
+.impeccable/

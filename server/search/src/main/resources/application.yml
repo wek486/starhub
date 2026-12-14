@@ -1,0 +1,18 @@
+server:
+  port: 8120
+  address: 127.0.0.1
+spring:
+  application.name: starhub-search
+  cloud.nacos.discovery.enabled: false
+  cloud.nacos.config.enabled: false
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+spring.rabbitmq:
+  host: 127.0.0.1
+  port: 5673
+  username: guest
+  password: guest
+  virtual-host: /

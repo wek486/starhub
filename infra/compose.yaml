@@ -1,0 +1,21 @@
+services:
+  rabbit:
+    image: rabbitmq:4.0.7
+    ports: ["127.0.0.1:5673:5672"]
+    hostname: starhub
+    environment:
+      RABBITMQ_DEFAULT_USER: starhub
+      RABBITMQ_DEFAULT_PASS: ${SPRING_RABBITMQ_PASSWORD:?Set a local RabbitMQ password}
+    volumes: ["rabbit:/var/lib/rabbitmq"]
+  elastic:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    ports: ["127.0.0.1:9201:9200"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes: ["elastic:/usr/share/elasticsearch/data"]
+volumes:
+  rabbit:
+  elastic:
