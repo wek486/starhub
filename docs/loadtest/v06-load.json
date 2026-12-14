@@ -1,0 +1,236 @@
+{
+  "generatedAt": "2026-12-14T01:40:19.206Z",
+  "dataset": {
+    "listings": 10012,
+    "hotIds": 20,
+    "missingShare": 0.05
+  },
+  "load": {
+    "concurrency": 32,
+    "requests": 3000,
+    "warmup": 300,
+    "repeats": 3,
+    "endpoint": "GET /api/v1/listings/{id}"
+  },
+  "note": "Same heap, MySQL schema, Redis and request sequence. Core C also disables Outbox and uses an offline Search endpoint. The measured detail path never calls Search.",
+  "cacheOn": [
+    {
+      "round": 1,
+      "requests": 3000,
+      "errors": 0,
+      "errorRate": 0,
+      "seconds": 1.732,
+      "throughput": 1732.2,
+      "p50": 17.42,
+      "p95": 29.69,
+      "p99": 41.29,
+      "max": 52.71,
+      "sql": {
+        "login": 0,
+        "campusCheck": 3000,
+        "detail": 0,
+        "loginPhase": 1
+      },
+      "cache": {
+        "enabled": true,
+        "bypassing": false,
+        "hits": 2850,
+        "nullHits": 150,
+        "misses": 0,
+        "coalesced": 0,
+        "waitHits": 0,
+        "waitTimeouts": 0,
+        "loads": 0,
+        "fills": 0,
+        "fillRejected": 0,
+        "bypassed": 0,
+        "errors": 0,
+        "evictions": 0,
+        "evictErrors": 0,
+        "corrupt": 0
+      }
+    },
+    {
+      "round": 2,
+      "requests": 3000,
+      "errors": 0,
+      "errorRate": 0,
+      "seconds": 1.986,
+      "throughput": 1510.5,
+      "p50": 19.86,
+      "p95": 37.87,
+      "p99": 44.15,
+      "max": 53.84,
+      "sql": {
+        "login": 0,
+        "campusCheck": 3000,
+        "detail": 0,
+        "loginPhase": 1
+      },
+      "cache": {
+        "enabled": true,
+        "bypassing": false,
+        "hits": 2850,
+        "nullHits": 150,
+        "misses": 0,
+        "coalesced": 0,
+        "waitHits": 0,
+        "waitTimeouts": 0,
+        "loads": 0,
+        "fills": 0,
+        "fillRejected": 0,
+        "bypassed": 0,
+        "errors": 0,
+        "evictions": 0,
+        "evictErrors": 0,
+        "corrupt": 0
+      }
+    },
+    {
+      "round": 3,
+      "requests": 3000,
+      "errors": 0,
+      "errorRate": 0,
+      "seconds": 0.894,
+      "throughput": 3357.3,
+      "p50": 8.42,
+      "p95": 17.95,
+      "p99": 22.03,
+      "max": 27.38,
+      "sql": {
+        "login": 0,
+        "campusCheck": 3000,
+        "detail": 1,
+        "loginPhase": 1
+      },
+      "cache": {
+        "enabled": true,
+        "bypassing": false,
+        "hits": 2850,
+        "nullHits": 149,
+        "misses": 1,
+        "coalesced": 0,
+        "waitHits": 0,
+        "waitTimeouts": 0,
+        "loads": 1,
+        "fills": 1,
+        "fillRejected": 0,
+        "bypassed": 0,
+        "errors": 0,
+        "evictions": 0,
+        "evictErrors": 0,
+        "corrupt": 0
+      }
+    }
+  ],
+  "cacheOff": [
+    {
+      "round": 1,
+      "requests": 3000,
+      "errors": 0,
+      "errorRate": 0,
+      "seconds": 1.911,
+      "throughput": 1569.9,
+      "p50": 18.45,
+      "p95": 35.71,
+      "p99": 48.85,
+      "max": 76.68,
+      "sql": {
+        "login": 0,
+        "campusCheck": 3000,
+        "detail": 3000,
+        "loginPhase": 1
+      },
+      "cache": {
+        "enabled": false,
+        "bypassing": false,
+        "hits": 0,
+        "nullHits": 0,
+        "misses": 0,
+        "coalesced": 0,
+        "waitHits": 0,
+        "waitTimeouts": 0,
+        "loads": 0,
+        "fills": 0,
+        "fillRejected": 0,
+        "bypassed": 0,
+        "errors": 0,
+        "evictions": 0,
+        "evictErrors": 0,
+        "corrupt": 0
+      }
+    },
+    {
+      "round": 2,
+      "requests": 3000,
+      "errors": 0,
+      "errorRate": 0,
+      "seconds": 2.049,
+      "throughput": 1464.2,
+      "p50": 20.05,
+      "p95": 39.74,
+      "p99": 49.51,
+      "max": 63.02,
+      "sql": {
+        "login": 0,
+        "campusCheck": 3000,
+        "detail": 3000,
+        "loginPhase": 1
+      },
+      "cache": {
+        "enabled": false,
+        "bypassing": false,
+        "hits": 0,
+        "nullHits": 0,
+        "misses": 0,
+        "coalesced": 0,
+        "waitHits": 0,
+        "waitTimeouts": 0,
+        "loads": 0,
+        "fills": 0,
+        "fillRejected": 0,
+        "bypassed": 0,
+        "errors": 0,
+        "evictions": 0,
+        "evictErrors": 0,
+        "corrupt": 0
+      }
+    },
+    {
+      "round": 3,
+      "requests": 3000,
+      "errors": 0,
+      "errorRate": 0,
+      "seconds": 1.48,
+      "throughput": 2026.6,
+      "p50": 14.85,
+      "p95": 25.6,
+      "p99": 42.66,
+      "max": 66.13,
+      "sql": {
+        "login": 0,
+        "campusCheck": 3000,
+        "detail": 3000,
+        "loginPhase": 1
+      },
+      "cache": {
+        "enabled": false,
+        "bypassing": false,
+        "hits": 0,
+        "nullHits": 0,
+        "misses": 0,
+        "coalesced": 0,
+        "waitHits": 0,
+        "waitTimeouts": 0,
+        "loads": 0,
+        "fills": 0,
+        "fillRejected": 0,
+        "bypassed": 0,
+        "errors": 0,
+        "evictions": 0,
+        "evictErrors": 0,
+        "corrupt": 0
+      }
+    }
+  ]
+}

@@ -50,10 +50,16 @@ public final class EventPublisher implements AutoCloseable {
     }
 
     /** One outstanding publish. RabbitMQ sends basic.return before the matching confirm. */
-    public synchronized void publish(String messageId, String type, byte[] body) throws Exception {
+    public void publish(String messageId, String type, byte[] body) throws Exception {
+        publish(messageId, type, body, null);
+    }
+
+    /** V0.15: requestId (when a valid ID) travels as the AMQP correlation ID; see {@link EventInbox}. */
+    public synchronized void publish(String messageId, String type, byte[] body, String requestId) throws Exception {
         try {
             if (channel == null || !channel.isOpen()) connect();
             var properties = new AMQP.BasicProperties.Builder().messageId(messageId).type(type)
+                    .correlationId(RequestIds.valid(requestId) ? requestId : null)
                     .contentType("application/json").deliveryMode(2).build();
             returned.set(false);
             channel.basicPublish(EXCHANGE, type, true, properties, body);

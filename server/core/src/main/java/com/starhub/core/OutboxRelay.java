@@ -91,7 +91,7 @@ class OutboxRelay {
                 Claim row = tx.execute(status -> claim());
                 if (row == null) return;
                 try {
-                    publisher.publish(row.id(), row.type(), json.writeValueAsBytes(row.event(json)));
+                    publisher.publish(row.id(), row.type(), json.writeValueAsBytes(row.event(json)), row.trace());
                 } catch (Exception ex) {
                     retry(row, ex);
                     return;

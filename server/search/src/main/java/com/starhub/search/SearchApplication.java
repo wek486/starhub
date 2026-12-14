@@ -143,6 +143,7 @@ public class SearchApplication {
                 throw new IllegalArgumentException("Invalid listing event",invalid);
             }
             index(alias,item);
+            log.info("indexed listing={} version={} status={}",item.get("id").asLong(),item.get("version").asLong(),item.get("status").asString());
         });
     }
 

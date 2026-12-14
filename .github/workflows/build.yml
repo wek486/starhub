@@ -3,6 +3,17 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  checks:
+    name: Repository checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      # No tracked local state, keys or build output; ASCII-only PowerShell; no cloud keys or tokens.
+      - run: node tests/repo-check.mjs
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -22,9 +33,29 @@ jobs:
             apps/web/package-lock.json
             apps/admin-web/package-lock.json
             apps/mobile/package-lock.json
+      # build = vue-tsc --noEmit && vite build
       - run: npm ci --legacy-peer-deps && npm run build
         working-directory: apps/web
       - run: npm ci --legacy-peer-deps && npm run build:prod
         working-directory: apps/admin-web
-      - run: npm ci && npm run build:h5 && npm run build:mp-weixin
+      - run: npm ci && npm run type-check && npm run build:h5 && npm run build:mp-weixin
         working-directory: apps/mobile
+
+  desktop:
+    name: Desktop (Windows, Tauri)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+      - run: npm ci && npm run build
+        working-directory: apps/desktop
+      - run: cargo test --locked
+        working-directory: apps/desktop/src-tauri

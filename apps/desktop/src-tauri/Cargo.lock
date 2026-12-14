@@ -3456,7 +3456,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "starhub-desktop"
-version = "0.10.0"
+version = "0.15.0"
 dependencies = [
  "futures-util",
  "reqwest 0.12.28",

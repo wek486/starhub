@@ -1,0 +1,86 @@
+{
+  "mode": "unlimited",
+  "users": 1000,
+  "stock": 100,
+  "concurrency": 200,
+  "startedAt": "2026-12-14T01:43:16.767Z",
+  "campaignId": "8246618482342",
+  "loginMs": 8998,
+  "logicalRequests": 4000,
+  "httpRequests": 4000,
+  "httpByStatus": {
+    "200": 45,
+    "202": 105,
+    "409": 3850
+  },
+  "outcomes": {
+    "ACCEPTED_202": 105,
+    "REFUSED_ALREADY_CLAIMED": 250,
+    "REFUSED_SOLD_OUT": 3600,
+    "SAME_KEY_SUCCEEDED": 45
+  },
+  "breakdown": {
+    "business": 4000,
+    "businessRefusals": 3850,
+    "rateLimitedResponses": 0,
+    "rateLimitedAfterRetries": 0,
+    "systemErrors": 0
+  },
+  "errorRate": 0,
+  "rateLimitRate": 0,
+  "durationMs": 4412,
+  "throughputRps": 907,
+  "httpLatencyMs": {
+    "count": 4000,
+    "p50": 198,
+    "p95": 500,
+    "p99": 572,
+    "max": 630
+  },
+  "acceptLatencyMs": {
+    "count": 105,
+    "p50": 422,
+    "p95": 552,
+    "p99": 562,
+    "max": 568
+  },
+  "systemErrorSamples": [],
+  "acceptedUsers": 100,
+  "convergeMs": 2963,
+  "ledger": {
+    "vouchers": 100,
+    "holders": 100,
+    "remaining": 0,
+    "total": 100,
+    "duplicateHolders": 0,
+    "duplicateRequests": 0,
+    "unresolved": 0,
+    "failed": 0,
+    "successEvents": 100,
+    "openCompensations": 0,
+    "oversold": 0,
+    "balanced": true,
+    "redisStock": 0,
+    "redisHolders": 100,
+    "streamLength": 100,
+    "streamPending": 0,
+    "queue": {
+      "ready": 0,
+      "unacked": 0
+    }
+  },
+  "issueLatencyMs": {
+    "count": 100,
+    "p50": 619,
+    "p95": 1142,
+    "p99": 1222,
+    "max": 1234
+  },
+  "reconcile": {
+    "ok": true,
+    "problems": []
+  },
+  "failures": [],
+  "passed": true,
+  "finishedAt": "2026-12-14T01:43:35.802Z"
+}

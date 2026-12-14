@@ -50,9 +50,9 @@ public class ClaimQueue {
         return enabled;
     }
 
-    void publish(String requestId, byte[] body) throws Exception {
+    void publish(String requestId, byte[] body, String traceId) throws Exception {
         if (!enabled) throw new IllegalStateException("RabbitMQ disabled");
-        publisher.publish(requestId, TYPE, body);
+        publisher.publish(requestId, TYPE, body, traceId);
     }
 
     /** Ready messages in the claim queue; -1 when unknown. */

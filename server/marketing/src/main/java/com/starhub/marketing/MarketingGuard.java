@@ -1,6 +1,7 @@
 package com.starhub.marketing;
 
 import com.starhub.common.ApiResponse;
+import com.starhub.common.RequestIds;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,9 +10,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Set;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -73,9 +74,12 @@ class MarketingGuard extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
-        String requestId = UUID.randomUUID().toString();
+        // V0.15: keep the gateway's ID so one ID spans gateway, this service and its calls to Core.
+        String requestId = RequestIds.accept(req.getHeader(RequestIds.HEADER));
+        long started = System.nanoTime();
+        MDC.put(RequestIds.MDC_KEY, requestId);
         req.setAttribute("requestId", requestId);
-        res.setHeader("X-Request-Id", requestId);
+        res.setHeader(RequestIds.HEADER, requestId);
         res.setHeader("Cache-Control", "no-store");
         try {
             switch (classify(req.getMethod(), req.getRequestURI())) {
@@ -113,7 +117,9 @@ class MarketingGuard extends OncePerRequestFilter {
                 }
             }
         } finally {
-            log.info("requestId={} {} {} status={}", requestId, req.getMethod(), req.getRequestURI(), res.getStatus());
+            log.info("requestId={} {} {} status={} {}ms", requestId, req.getMethod(), req.getRequestURI(), res.getStatus(),
+                    (System.nanoTime() - started) / 1_000_000);
+            MDC.remove(RequestIds.MDC_KEY);
         }
     }
 }

@@ -165,7 +165,7 @@ public class StreamRelay {
                 log.error("Malformed stream entry {} {} left pending for diagnosis", key, record.getId());
                 continue;
             }
-            queue.publish(event.requestId(), json.writeValueAsBytes(event));
+            queue.publish(event.requestId(), json.writeValueAsBytes(event), event.traceId());
             if (faults.confirmLostEvery > 0 && ++confirmed % faults.confirmLostEvery == 0) {
                 // The broker has the message, but this relay behaves as if the confirm timed out:
                 // the entry stays pending and goes out again (a duplicate the consumer must absorb).

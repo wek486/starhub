@@ -52,10 +52,12 @@ class RabbitPublisher {
     }
 
     // One outstanding publish. Rabbit sends basic.return before the corresponding confirm.
-    synchronized void publish(String id, String type, byte[] body) throws Exception {
+    synchronized void publish(String id, String type, byte[] body, String requestId) throws Exception {
         try {
             if (channel == null || !channel.isOpen()) connect();
+            // V0.15: the request that wrote the outbox row, as the AMQP correlation ID.
             var properties = new AMQP.BasicProperties.Builder().messageId(id).type(type)
+                    .correlationId(com.starhub.common.RequestIds.valid(requestId) ? requestId : null)
                     .contentType("application/json").deliveryMode(2).build();
             returned.set(false);
             channel.basicPublish(EXCHANGE, type, true, properties, body);

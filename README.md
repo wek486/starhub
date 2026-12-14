@@ -17,6 +17,11 @@
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-outbox-FF6600?logo=rabbitmq&logoColor=white)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-CJK-005571?logo=elasticsearch)
 
+[![build](https://github.com/wek486/starhub/actions/workflows/build.yml/badge.svg)](https://github.com/wek486/starhub/actions/workflows/build.yml)
+[![release](https://img.shields.io/github/v/release/wek486/starhub?label=release)](https://github.com/wek486/starhub/releases/latest)
+
+### 👉 [在线体验（不用装任何东西）](https://wek486.github.io/starhub/) · [下载 Release](https://github.com/wek486/starhub/releases/latest) · [答辩脚本](docs/17-defense.md)
+
 </div>
 
 <p align="center">
@@ -25,6 +30,8 @@
 </p>
 
 > 不是“能跑就行”的 CRUD。星集的每个版本都带着一份**隔离环境验收报告**：50 个人同时抢同一件商品只有一个成功、1000 人抢 100 张券数据库与 Redis 逐张对得上、MQ 停机后恢复不重复发券、IM 实例被杀掉后消息按序补齐、跑腿员超时后旧跑腿员再也碰不到那一单、20 个窗口抢同一张已确认的登录二维码只有一个拿到会话。所有结论都来自真实运行，没跑的项目老老实实标 `NOT RUN`。
+
+> **30 秒体验**：打开 [在线体验版](https://wek486.github.io/starhub/)，用 `student1` / `starhub` 登录，搜商品、预约、找卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；想看真正的并发与故障恢复，按下面的“快速开始”在本地跑完整版。
 
 ---
 
@@ -42,6 +49,8 @@
 | **商家入驻与店员** 🆕 | 开店申请靠生成列唯一键保证“一人一份”；审批锁申请行；邀请码一次性、只存哈希，加入时锁邀请行再条件更新 | 8 个并发审批只建 1 家店；10 人抢同一个邀请码只有 1 人加入；两家店的流水和报表互查一律 403，日报逐日等于流水 |
 | **扫码登录** 🆕 | 二维码状态机放在 Redis Lua 里，确认后的第一次轮询原子地把码改成“已用”；键和 secret 只存 SHA-256；桌面端的 secret 和令牌只在 Rust 里 | 20 个并发轮询 → 1 个会话 + 19 个 410；10 台手机抢扫一张码只有 1 台成功；过期码、已用码、被取消的码一律兑换不了 |
 | **踢出与补齐** 🆕 | 会话删掉后 IM 巡检以 4401 关闭它的长连接；重登后按序号 `afterSeq` 拉取 | 移除设备 1.4 秒后长连接断开、令牌与刷新全部失效；离线期间的 5 条消息重登后按序补齐，不重不漏 |
+| **全链路追踪** 🆕 | 网关统一发放请求号；Feign 调用带上它，RabbitMQ 消息用 `correlationId` 带上它；所有服务的日志都打印它 | 同一次抢券在网关、营销 HTTP、Redis Stream → RabbitMQ → 发券 Worker 四处日志里是同一个 ID；`trace.ps1 -Id` 一次查全 |
+| **备份、还原与回滚** 🆕 | 备份带 SHA-256 与逐表行数；还原先验校验和、默认拒绝覆盖；部署健康检查失败自动切回上一版 | 改一个字节的备份被拒；还原到新库、删掉原库后订单 / 消息 / 券都在；坏 JAR 部署 → 自动回滚，数据无损 |
 | **网关限流** | Redis 令牌桶，按用户 / IP / 活动多维度，Redis 不可用时可降级为本地桶 | 抢券、发消息、发跑腿都有 429 + `Retry-After`，前端用同一请求号重试 |
 
 还有：Spring Cloud Gateway 统一入口、Nacos 注册与动态配置、双实例下线验证、Elasticsearch 中文检索（CJK 分词）（高亮、联想、游标翻页，ES 宕机自动降级 MySQL）、Redis 详情缓存与失效重试、若依后台审核与权限隔离、请求 ID 全链路日志、阿里云 OSS 私有图片。
@@ -99,7 +108,7 @@ flowchart LR
   N[Nacos<br/>注册 · 配置] -.-> G & C & MK & IM & S
 ```
 
-更细的设计（状态机、表结构、一致性论证）见 [技术设计](docs/02-design.md)。
+更细的设计见 [架构说明](docs/16-architecture.md)（数据归属、请求号怎样贯穿同步与异步链路、故障恢复手段）和 [技术设计](docs/02-design.md)（状态机、表结构、一致性论证）。
 
 ## 🧰 技术栈
 
@@ -148,7 +157,17 @@ npm run dev:h5                   # 浏览器打开 http://127.0.0.1:5176 ，/api
 npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-weixin
 ```
 
-**桌面端**：`cd apps/desktop; npm ci; npx tauri dev`。
+**桌面端**：`cd apps/desktop; npm ci; npx tauri dev`，或直接下载 [Release](https://github.com/wek486/starhub/releases/latest) 里的安装包。
+
+**运维脚本**（V0.15）
+
+```powershell
+./infra/backup.ps1                                   # 备份三个业务库到 .local/backups/<时间>，带校验和与行数
+./infra/restore.ps1 -From .local/backups/<时间> -Map starhub_demo=starhub_demo_copy   # 还原到新库并逐表核对
+./infra/deploy.ps1 -Service core -Port 8100 -Jar server/core/target/core-1.0-SNAPSHOT.jar   # 健康检查失败自动回滚
+./infra/deploy.ps1 -Service core -Port 8100 -Rollback # 手动回滚到上一版
+./infra/trace.ps1 -Id <响应头里的 X-Request-Id>        # 列出这个请求在各服务日志里的每一行
+```
 
 各服务的端口、环境变量、启动参数和故障演示步骤见 [开发与运维手册](docs/00-dev-guide.md)。
 
@@ -185,6 +204,8 @@ powershell -File infra/test-v12.ps1 -ServerRoot <打包好的副本>/server
 powershell -File infra/test-v13.ps1 -ServerRoot <打包好的副本>/server
 # 例：V0.14 扫码登录、踢出与通知（加 -DesktopTest 连 Tauri 桌面端一起测）
 powershell -File infra/test-v14.ps1 -ServerRoot <打包好的副本>/server -DesktopTest
+# 例：V0.15 从空库复现核心流程、请求号追踪、备份还原切换、坏版本自动回滚（需要 RabbitMQ）
+powershell -File infra/test-v15.ps1 -ServerRoot <打包好的副本>/server
 ```
 
 | 版本 | 内容 | 报告 |
@@ -198,7 +219,10 @@ powershell -File infra/test-v14.ps1 -ServerRoot <打包好的副本>/server -Des
 | V0.11 | 小程序 + 跑腿：资格审核、50 人抢单、超时重派、epoch 防旧跑腿员 | [报告](docs/12-v11-report.md) |
 | V0.12 | 校园社区：帖子、失物招领、举报自动隐藏；活动报名 200 抢 50、签到码签到 | [报告](docs/13-v12-report.md) |
 | V0.13 | 商家工作台：入驻审核、邀请码加店员、权限分级、核销流水、ECharts 日报、店长起草活动 | [报告](docs/14-v13-report.md) |
-| **V0.14** | **小程序扫码登录网页和桌面端、设备列表与踢出（长连接断开、重登补齐）、统一通知中心** | [报告](docs/15-v14-report.md) |
+| V0.14 | 小程序扫码登录网页和桌面端、设备列表与踢出（长连接断开、重登补齐）、统一通知中心 | [报告](docs/15-v14-report.md) |
+| **V0.15** | **全链路请求号、备份还原、部署与自动回滚、从空库复现核心流程、CI 与自动发布、在线体验版** | [报告](docs/18-v15-report.md) · [架构](docs/16-architecture.md) · [答辩](docs/17-defense.md) |
+
+压测原始数据（JSON）在 [docs/loadtest](docs/loadtest/)，答辩脚本里有逐项解读。
 
 报告只用四种状态：`PASS` / `FAIL` / `BLOCKED` / `NOT RUN`。没有实际运行的项目不会写成通过，例如“在另一台 Windows 用户下安装桌面端”“微信真机（需要 AppID）”都明确标注为 `NOT RUN` 或 `BLOCKED`。
 
@@ -210,7 +234,7 @@ powershell -File infra/test-v14.ps1 -ServerRoot <打包好的副本>/server -Des
 - [x] 第 13 周：商家入驻申请与员工权限、核销流水报表
 - [x] 第 14 周：社区帖子、失物招领、活动报名与签到
 - [x] 第 15 周：小程序扫码登录桌面端、设备踢出、通知中心
-- [ ] 第 16 周：备份还原、部署回滚演练、全链路日志
+- [x] 第 16 周：全链路日志、备份还原、CI 与自动发布、部署回滚演练、架构说明、答辩脚本
 
 完整计划与取舍见 [路线图](docs/01-roadmap.md)。
 
@@ -219,6 +243,8 @@ powershell -File infra/test-v14.ps1 -ServerRoot <打包好的副本>/server -Des
 - 平台不收款：二手交易当面交付、跑腿酬金当面结算；真实支付、退款、学校身份对接不在当前范围。
 - 微信登录绑定需要小程序 AppID，本地演示统一使用账号密码，小程序端明确标注“未配置”。
 - 压测都在单机上完成（双实例同机），数字只代表本机环境。
+- `deploy.ps1` 是单机版本切换（有短暂停机），不是零停机滚动发布。
+- 在线体验版只是界面演示：发布商品、商家工作台和实时推送需要本地完整版本。
 
 ## 🤝 致谢
 

@@ -16,3 +16,5 @@ spring.rabbitmq:
   username: guest
   password: guest
   virtual-host: /
+# V0.15: every line carries the request ID (gateway-issued, kept across services and queues).
+logging.pattern.level: "%5p [%X{requestId:-}]"

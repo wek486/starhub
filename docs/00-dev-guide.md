@@ -1,6 +1,6 @@
-# StarHub 星集 · 开发与运维手册（V0.1～V0.10 详细说明）
+# StarHub 星集 · 开发与运维手册（V0.1～V0.10 详细说明，V0.15 运维）
 
-> 项目首页见 [README](../README.md)。本文件保留各版本的启动、接口、一致性设计与验收细节。V0.11 跑腿与小程序见 [12-v11-report.md](12-v11-report.md)。
+> 项目首页见 [README](../README.md)。本文件保留各版本的启动、接口、一致性设计与验收细节。V0.11 跑腿与小程序见 [12-v11-report.md](12-v11-report.md)，V0.12～V0.14 见各自报告，整体架构见 [16-architecture.md](16-architecture.md)。
 
 学生发布商品，若依审核通过后，同校同学可以预约。买卖双方线下面交，卖家确认交接后由买家确认收货。平台暂不收款。
 
@@ -15,6 +15,41 @@
 ~~~
 
 已有 JAR 时用 ./infra/start.ps1。仅开发学生端可用 ./infra/start.ps1 -StudentOnly。停止整个项目用 ./infra/stop.ps1。后端修改后先停止再带 -Build 启动。仅用 -StudentOnly 停止时，MySQL、Redis 和若依会保留，8080 网关随学生端停止，期间管理端接口也会中断。
+
+## V0.15 运维：请求号、备份还原、部署回滚
+
+**请求号**：网关为每个请求生成 UUID，写入 `X-Request-Id` 请求头和响应头（客户端自带的会被替换）。Core、IM、营销服务接受合法的 UUID（否则重新生成），放进日志 MDC，日志前缀形如 `INFO [6f1c…]`，访问日志一行 `requestId=… METHOD /path status=… 12ms`（不记查询串）。Feign 调用和 RabbitMQ 消息（AMQP `correlationId`，来源是 outbox 的 `trace_id` 和营销 Stream 的 `traceId`）都会带上它。
+
+~~~powershell
+./infra/trace.ps1 -Id <请求号>                 # 在 .local 下全部 *.log 里查，按文件分组
+./infra/trace.ps1 -Id <请求号> -Filter 'v15-*.log'
+~~~
+
+**备份与还原**（需要 `.local/db.key` 与 PATH 中的 mysqldump / mysql）：
+
+~~~powershell
+./infra/backup.ps1                                       # 默认 starhub_demo / starhub_marketing / starhub_im
+./infra/backup.ps1 -Schemas starhub_demo -Out D:/backups
+./infra/restore.ps1 -From .local/backups/<UTC 时间>      # 目标库已存在会拒绝
+./infra/restore.ps1 -From <目录> -Map starhub_demo=starhub_demo_copy
+./infra/restore.ps1 -From <目录> -Force                  # 先删再还原，慎用
+~~~
+
+`manifest.json` 记录每个 dump 的 SHA-256 与每张表的行数；还原前核对校验和，还原后逐表核对行数，任何不符都以非 0 退出。账号与授权不在备份里，还原演示库后运行 `infra/db.ps1` 重新授权。
+
+**部署与回滚**：
+
+~~~powershell
+./infra/deploy.ps1 -Service core -Port 8100 -Jar server/core/target/core-1.0-SNAPSHOT.jar
+./infra/deploy.ps1 -Service core -Port 8100 -Rollback
+./infra/deploy.ps1 -Service search -Port 8120 -Jar <jar> -Health <一个返回 200 的地址>   # search 没有公开的健康接口，必须显式给出
+~~~
+
+每个版本复制到 `.local/deploy/<服务>/releases/<UTC>-<sha8>.jar`；`state.json` 记录当前版本、上一版本和进程（只会停止自己启动的进程）；`deploy.log` 追加 DEPLOY / HEALTHY / UNHEALTHY / ROLLED BACK。退出码：0 健康；2 新版本不健康、已回滚；3 失败且没有上一版本；4 回滚也失败。服务需要的环境变量（DB_URL 等）与 `start.ps1` 相同，由调用方设置；`-AppArgs` 传额外的 Spring 参数。
+
+**隔离验收**：`infra/test-v15.ps1 -ServerRoot <副本>/server`，需要 MySQL 13306 与 RabbitMQ 5673；结果见 [18-v15-report.md](18-v15-report.md)。
+
+**CI 与发布**：每次推送跑 `.github/workflows/build.yml`；推送 `v*` 标签时 `release.yml` 构建全部交付物并创建 GitHub Release；推送 main 时 `pages.yml` 把网页端以演示模式（`VITE_DEMO=1`）发布到 GitHub Pages。推送前可本地运行 `node tests/repo-check.mjs` 检查是否误提交了本地状态、密钥或非 ASCII 的 PowerShell 脚本。
 
 ## V0.10 Windows 桌面聊天端
 

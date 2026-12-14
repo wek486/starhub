@@ -63,3 +63,5 @@ starhub.im:
     fail-publish-every: 0
     delay-push-max-ms: 0
     fail-after-insert: false
+# V0.15: every line carries the request ID (gateway-issued, kept across services and queues).
+logging.pattern.level: "%5p [%X{requestId:-}]"

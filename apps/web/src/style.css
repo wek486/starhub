@@ -457,3 +457,9 @@ footer {
     border: 0;
   }
 }
+
+/* Online demo build only. */
+.demo-banner{background:#24433a;color:#f4efe3;font-size:13px;text-align:center;padding:6px 12px}
+.demo-banner a{color:#f2c94c}
+.demo-hint{line-height:1.7}
+.demo-hint b{font-weight:600}

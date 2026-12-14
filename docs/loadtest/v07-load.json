@@ -1,0 +1,53 @@
+{
+  "users": 1000,
+  "stock": 100,
+  "concurrency": 200,
+  "startedAt": "2026-12-14T01:36:27.988Z",
+  "campaignId": "1039978346383",
+  "loginMs": 7402,
+  "requests": 4000,
+  "classes": {
+    "ACCEPTED_202": 110,
+    "REFUSED_SOLD_OUT": 3600,
+    "REFUSED_ALREADY_CLAIMED": 251,
+    "SAME_KEY_SUCCEEDED": 39
+  },
+  "soldOut": 3600,
+  "systemErrors": 0,
+  "errorRate": 0,
+  "durationMs": 5211,
+  "throughputRps": 768,
+  "latencyMs": {
+    "p50": 199,
+    "p95": 650,
+    "p99": 874,
+    "max": 1071
+  },
+  "systemErrorSamples": [],
+  "acceptedUsers": 100,
+  "sameKeyPairsWithReservation": 100,
+  "convergeMs": 1709,
+  "ledger": {
+    "vouchers": 100,
+    "holders": 100,
+    "remaining": 0,
+    "total": 100,
+    "duplicateHolders": 0,
+    "duplicateRequests": 0,
+    "unresolved": 0,
+    "failed": 0,
+    "successEvents": 100,
+    "oversold": 0,
+    "redisStock": 0,
+    "redisHolders": 100,
+    "streamLength": 100,
+    "streamPending": 0,
+    "queue": {
+      "ready": 0,
+      "unacked": 0
+    }
+  },
+  "failures": [],
+  "passed": true,
+  "finishedAt": "2026-12-14T01:36:43.811Z"
+}

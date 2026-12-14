@@ -414,7 +414,13 @@ class ImContextTest {
                 Chats.db(Instant.now().minusSeconds(1)), Long.parseLong(sent.data().path("message").path("id").asString()));
         JsonNode again = sellerOnB.next("msg");
         assertEquals(seq, again.path("m").path("seq").asLong(), "re-published (clients drop it as a duplicate)");
-        assertEquals(0, t.count("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING' AND type = 'MESSAGE'"));
+        // The relay marks the row SENT only after the push went out: wait for that commit.
+        long pending = -1;
+        for (int i = 0; i < 50 && pending != 0; i++) {
+            pending = t.count("SELECT COUNT(*) FROM outbox WHERE state = 'PENDING' AND type = 'MESSAGE'");
+            if (pending != 0) Thread.sleep(100);
+        }
+        assertEquals(0, pending);
         sellerOnB.ws.abort();
     }
 }

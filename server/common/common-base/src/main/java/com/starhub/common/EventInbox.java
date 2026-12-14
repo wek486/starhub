@@ -47,6 +47,9 @@ public final class EventInbox implements AutoCloseable {
             for (int i=0; i<50; i++) {
                 var message = channel.basicGet(queue, false);
                 if (message == null) return;
+                // V0.15: the publisher's request ID is the correlation ID; the handler logs under it.
+                String requestId = message.getProps() == null ? null : message.getProps().getCorrelationId();
+                if (RequestIds.valid(requestId)) org.slf4j.MDC.put(RequestIds.MDC_KEY, requestId);
                 try {
                     handler.accept(message.getBody());
                 } catch (IllegalArgumentException malformed) {
@@ -54,6 +57,8 @@ public final class EventInbox implements AutoCloseable {
                     channel.basicPublish("starhub.events",queue+".invalid",true,MessageProperties.PERSISTENT_BASIC,message.getBody());
                     channel.waitForConfirmsOrDie(3000);
                     if (returned.get()) throw new IOException("Invalid event queue unavailable");
+                } finally {
+                    org.slf4j.MDC.remove(RequestIds.MDC_KEY);
                 }
                 channel.basicAck(message.getEnvelope().getDeliveryTag(),false);
             }

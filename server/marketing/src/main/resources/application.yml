@@ -66,3 +66,5 @@ starhub.marketing:
     ack-lost-every: 0
     hold-before-commit-ms: 0
     fail-redemption: false
+# V0.15: every line carries the request ID (gateway-issued, kept across services and queues).
+logging.pattern.level: "%5p [%X{requestId:-}]"

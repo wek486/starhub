@@ -5,10 +5,11 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import com.starhub.common.RequestIds;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -20,15 +21,19 @@ public class RequestIdFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        String requestId = UUID.randomUUID().toString();
+        // V0.15: keep the gateway's ID (or the caller's, for internal calls) so one ID spans the chain.
+        String requestId = RequestIds.accept(request.getHeader(RequestIds.HEADER));
+        long started = System.nanoTime();
         request.setAttribute("requestId", requestId);
-        response.setHeader("X-Request-Id", requestId);
+        response.setHeader(RequestIds.HEADER, requestId);
         response.setHeader("Cache-Control", "no-store");
+        MDC.put(RequestIds.MDC_KEY, requestId);
         try {
             chain.doFilter(request, response);
         } finally {
-            log.info("requestId={} {} {} status={}", requestId, request.getMethod(),
-                    request.getRequestURI(), response.getStatus());
+            log.info("requestId={} {} {} status={} {}ms", requestId, request.getMethod(),
+                    request.getRequestURI(), response.getStatus(), (System.nanoTime() - started) / 1_000_000);
+            MDC.remove(RequestIds.MDC_KEY);
         }
     }
 }

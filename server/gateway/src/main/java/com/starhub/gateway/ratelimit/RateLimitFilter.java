@@ -43,7 +43,7 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
                         if (decision.degraded()) exchange.getResponse().getHeaders().set("X-RateLimit-Mode", "degraded");
                         return chain.filter(exchange);
                     }
-                    return refuse(exchange.getResponse(), decision);
+                    return refuse(exchange, decision);
                 });
     }
 
@@ -59,8 +59,10 @@ public class RateLimitFilter implements GlobalFilter, Ordered {
         return Math.max(1, (ms + 999) / 1000);
     }
 
-    private Mono<Void> refuse(ServerHttpResponse response, RateLimiter.Decision decision) {
-        String requestId = UUID.randomUUID().toString();
+    private Mono<Void> refuse(ServerWebExchange exchange, RateLimiter.Decision decision) {
+        ServerHttpResponse response = exchange.getResponse();
+        // The ID issued by RequestIdFilter, so the 429 and the gateway access line match.
+        String requestId = exchange.getAttributeOrDefault(com.starhub.gateway.RequestIdFilter.ATTRIBUTE, UUID.randomUUID().toString());
         response.setStatusCode(decision.unavailable() ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.TOO_MANY_REQUESTS);
         HttpHeaders headers = response.getHeaders();
         headers.setContentType(new MediaType("application", "json", StandardCharsets.UTF_8));

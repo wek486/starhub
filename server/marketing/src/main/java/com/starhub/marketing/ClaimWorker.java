@@ -155,6 +155,8 @@ public class ClaimWorker {
             Thread.sleep(faults.holdBeforeCommitMs);
         }
         Result result = applyWithRetry(event);
+        // V0.15: logged under the claim's HTTP request ID (EventInbox restores it from the message).
+        log.info("claim {} campaign={} result={}", event.requestId(), event.campaignId(), result);
         if (faults.haltAfterCommit > 0 && result != Result.REUSED && ++committed >= faults.haltAfterCommit) {
             log.error("Fault injection: halting after commit, before ACK of {}", event.requestId());
             Runtime.getRuntime().halt(70);

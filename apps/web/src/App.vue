@@ -6,6 +6,11 @@ import Art from './Art.vue'
 import { api, login, logout, refresh, profile } from './auth'
 // V0.14: the QR panel (and its encoder) loads only when someone opens the QR tab.
 const QrLogin = defineAsyncComponent(() => import('./QrLogin.vue'))
+// Online demo build (VITE_DEMO=1, GitHub Pages): an in-browser stand-in answers the API.
+const demo = import.meta.env.VITE_DEMO === '1'
+async function resetDemo() {
+  ;(await import('./demo/server')).resetDemo()
+}
 
 type Device = { sid: string; name: string; loginTime: number; current: boolean }
 const ready = ref(false),
@@ -129,7 +134,8 @@ async function manage(sid?: string) {
       <button type="submit" class="primary" :disabled="busy">
         {{ busy ? '登录中…' : '登录' }}<ArrowRight :size="18" />
       </button>
-      <small>请使用校区对应的学生账号登录。</small>
+      <small v-if="demo" class="demo-hint" data-test="demo-hint">在线体验版：账号 <b>student1</b>，密码 <b>starhub</b>，湖畔校区。<br />数据只存在你的浏览器里，<a href="#" @click.prevent="resetDemo">一键重置</a>。</small>
+      <small v-else>请使用校区对应的学生账号登录。</small>
       </template>
     </form>
   </main>

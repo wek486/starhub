@@ -10,6 +10,8 @@ const port = Number(process.env.STARHUB_WEB_PORT) || 5173
 const gateway = process.env.STARHUB_GATEWAY_URL || 'http://127.0.0.1:8080'
 
 export default defineConfig({
+  // GitHub Pages serves the online demo under /starhub/.
+  base: process.env.STARHUB_BASE || '/',
   plugins: [vue()],
   server: {
     cors: false,
