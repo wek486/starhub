@@ -1,19 +1,18 @@
 name: StarHub online demo
-# Publishes the student web app built in demo mode (VITE_DEMO=1: an in-browser stand-in answers the API,
-# data stays in the visitor's localStorage) to GitHub Pages at https://<owner>.github.io/starhub/.
+# Builds the student web app in demo mode (VITE_DEMO=1: an in-browser stand-in answers the API, data stays
+# in the visitor's localStorage) and publishes it to the gh-pages branch, served by GitHub Pages at
+# https://<owner>.github.io/<repo>/. If Pages is not on yet: Settings > Pages > Deploy from branch > gh-pages.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,18 +26,14 @@ jobs:
         env:
           VITE_DEMO: '1'
           STARHUB_BASE: /${{ github.event.repository.name }}/
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: apps/web/dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # A fresh orphan commit each time: the branch holds only the latest build, no history.
+      - run: |
+          cd apps/web/dist
+          touch .nojekyll
+          cp index.html 404.html
+          git init -q -b gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Online demo from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

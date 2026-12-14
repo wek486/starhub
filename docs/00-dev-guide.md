@@ -49,7 +49,7 @@
 
 **隔离验收**：`infra/test-v15.ps1 -ServerRoot <副本>/server`，需要 MySQL 13306 与 RabbitMQ 5673；结果见 [18-v15-report.md](18-v15-report.md)。
 
-**CI 与发布**：每次推送跑 `.github/workflows/build.yml`；推送 `v*` 标签时 `release.yml` 构建全部交付物并创建 GitHub Release；推送 main 时 `pages.yml` 把网页端以演示模式（`VITE_DEMO=1`）发布到 GitHub Pages。推送前可本地运行 `node tests/repo-check.mjs` 检查是否误提交了本地状态、密钥或非 ASCII 的 PowerShell 脚本。
+**CI 与发布**：每次推送跑 `.github/workflows/build.yml`；推送 `v*` 标签时 `release.yml` 构建全部交付物并创建 GitHub Release；推送 main 时 `pages.yml` 把网页端以演示模式（`VITE_DEMO=1`）构建后推到 `gh-pages` 分支，由 GitHub Pages 提供（首次可能需要在 Settings → Pages 里选择 gh-pages 分支）。推送前可本地运行 `node tests/repo-check.mjs` 检查是否误提交了本地状态、密钥或非 ASCII 的 PowerShell 脚本。
 
 ## V0.10 Windows 桌面聊天端
 
