@@ -61,6 +61,10 @@ try {
     $sqlPath=(Join-Path $PSScriptRoot 'marketing-v08.sql').Replace('\','/')
     & mysql @client -e "source $sqlPath"
     if ($LASTEXITCODE) {throw 'Failed marketing-v08.sql'}
+    # V0.13 merchant workbench (applications, staff invites, display names). Idempotent.
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v13.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v13.sql'}
     $marketingKey=Join-Path $state 'marketing-db.key'
     if (!(Test-Path $marketingKey)) { [guid]::NewGuid().ToString('N') | Set-Content $marketingKey -Encoding ascii }
     $marketingSecret=(Get-Content $marketingKey -Raw).Trim()

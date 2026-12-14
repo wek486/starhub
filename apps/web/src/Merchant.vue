@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue'
 import { ArrowLeft, RefreshCw, ScanLine, CheckCircle2, AlertTriangle } from 'lucide-vue-next'
 import { api } from './auth'
 import './orders.css'
 import './merchant.css'
+import './merchant/desk.css'
+import MerchantApply from './merchant/MerchantApply.vue'
+import MerchantLedger from './merchant/MerchantLedger.vue'
+// ECharts is only needed by managers on the report tab: load it on demand.
+const MerchantReport = defineAsyncComponent(() => import('./merchant/MerchantReport.vue'))
+import MerchantStaff from './merchant/MerchantStaff.vue'
+import MerchantCampaigns from './merchant/MerchantCampaigns.vue'
 
 // V0.8 merchant redemption. Rights come only from the shop membership on the server; this page just
 // shows what the API allows. Every confirm uses an Idempotency-Key kept in sessionStorage per
@@ -46,6 +53,20 @@ const controller = new AbortController()
 let waitTimer = 0
 
 const shop = computed(() => shops.value.find((s) => s.shopId === shopId.value))
+// V0.13 workbench tabs. Staff see redemption and their own ledger; managers also see the report,
+// staff management and campaign drafts. The server enforces the same split.
+const tabs = computed(() => {
+  const all = [
+    { key: 'redeem', text: '门店核销' },
+    { key: 'ledger', text: '核销流水' },
+    { key: 'report', text: '经营报表' },
+    { key: 'staff', text: '店员' },
+    { key: 'campaigns', text: '活动' },
+  ]
+  return shop.value?.role === 'MANAGER' ? all : all.slice(0, 2)
+})
+const tab = ref('redeem')
+const title = computed(() => (denied.value ? '商家入驻' : tabs.value.find((t) => t.key === tab.value)?.text ?? '门店核销'))
 const normalized = computed(() => input.value.toUpperCase().replace(/[\s-]/g, ''))
 const valid = computed(() => /^[A-HJ-NP-Z2-9]{12}$/.test(normalized.value))
 const statusText = { AVAILABLE: '可核销', REDEEMED: '已核销', EXPIRED: '已过期' }
@@ -77,6 +98,7 @@ async function load() {
   try {
     const me = await api<{ shops: Shop[] }>('/merchant/me', { signal: signal() })
     shops.value = me.shops
+    denied.value = false
     if (!shops.value.some((s) => s.shopId === shopId.value)) shopId.value = me.shops[0]?.shopId ?? ''
     await loadHistory()
   } catch (e) {
@@ -178,7 +200,7 @@ onUnmounted(() => {
   <main class="wrap trades merchant">
     <a class="back" href="#"><ArrowLeft :size="18" />返回市集</a>
     <div class="pub-title">
-      <h1>门店核销</h1>
+      <h1>{{ title }}</h1>
       <button :disabled="loading" @click="load"><RefreshCw :size="16" />刷新</button>
     </div>
 
@@ -187,16 +209,27 @@ onUnmounted(() => {
       <AlertTriangle :size="22" />
       <div>
         <h2>没有核销权限</h2>
-        <p>当前账号不是任何门店的店员。核销权限由平台为门店员工开通。</p>
+        <p>当前账号还不是任何门店的成员。可以用店长给的邀请码加入门店，或者申请开一家自己的店。</p>
       </div>
     </section>
+    <MerchantApply v-if="denied" @joined="load" />
     <template v-else-if="shops.length">
       <label class="shop"
         >当前门店
-        <select v-model="shopId" :disabled="shops.length < 2" @change="reset(); loadHistory()">
-          <option v-for="s in shops" :key="s.shopId" :value="s.shopId">{{ s.shopName }}</option>
+        <select v-model="shopId" :disabled="shops.length < 2" @change="reset(); loadHistory(); tab = 'redeem'">
+          <option v-for="s in shops" :key="s.shopId" :value="s.shopId">{{ s.shopName }}{{ s.role === 'MANAGER' ? '（店长）' : '' }}</option>
         </select>
       </label>
+      <nav class="tabs" role="tablist">
+        <button v-for="t in tabs" :key="t.key" role="tab" :aria-selected="tab === t.key" :data-test="'tab-' + t.key" @click="tab = t.key">
+          {{ t.text }}
+        </button>
+      </nav>
+      <MerchantLedger v-if="tab === 'ledger' && shop" :shop="shop" />
+      <MerchantReport v-else-if="tab === 'report' && shop" :shop="shop" />
+      <MerchantStaff v-else-if="tab === 'staff' && shop" :shop="shop" />
+      <MerchantCampaigns v-else-if="tab === 'campaigns' && shop" :shop="shop" />
+      <template v-else>
 
       <form class="redeem-box" @submit.prevent="check">
         <label
@@ -256,6 +289,7 @@ onUnmounted(() => {
           <small>{{ h.redeemedAtLocal }}</small>
         </li>
       </ul>
+      </template>
     </template>
     <p v-else-if="failure" role="alert">{{ failure }}</p>
   </main>

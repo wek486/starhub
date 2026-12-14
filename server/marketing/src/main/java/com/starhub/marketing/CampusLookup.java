@@ -38,6 +38,14 @@ public class CampusLookup {
         Entry hit = cache.get(student.userId());
         long now = System.currentTimeMillis();
         if (hit != null && hit.expires() > now) return hit.campus();
+        CoreClient.Profile profile = profile(student, token);
+        if (cache.size() > 50_000) cache.clear();
+        cache.put(student.userId(), new Entry(profile.campusId(), now + TTL_MS));
+        return profile.campusId();
+    }
+
+    /** V0.13: the account name and campus, uncached (merchant applications and staff joins). */
+    CoreClient.Profile profile(StudentToken.Student student, String token) {
         CoreClient.Profile profile;
         try {
             profile = core.apply(token);
@@ -49,8 +57,6 @@ public class CampusLookup {
         }
         if (profile == null || profile.campusId() <= 0 || !Long.toString(student.userId()).equals(profile.id()))
             throw new ResponseStatusException(SERVICE_UNAVAILABLE, "校区信息暂时不可用");
-        if (cache.size() > 50_000) cache.clear();
-        cache.put(student.userId(), new Entry(profile.campusId(), now + TTL_MS));
-        return profile.campusId();
+        return profile;
     }
 }

@@ -497,6 +497,7 @@ const countText = computed(() => {
         </h1>
         <a href="#coupons">限量领券</a>
         <a v-if="staff" href="#merchant">门店核销</a>
+        <a v-else href="#merchant">商家入驻</a>
         <a href="#orders/buyer">我的订单</a>
         <a href="#mine">我的发布</a
         ><a href="#publish" class="primary">发布闲置</a>

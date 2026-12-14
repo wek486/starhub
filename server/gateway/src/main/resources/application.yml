@@ -174,3 +174,17 @@ starhub:
         key: user
         capacity: 5
         rate-per-second: 0.2
+      # V0.13 merchant workbench: invite codes are single-use and 32^10, joining is still limited per
+      # person; shop applications are rare by nature.
+      - id: invite-join-user
+        method: POST
+        path: /api/v1/merchant/invites/join
+        key: user
+        capacity: 5
+        rate-per-second: 0.2
+      - id: merchant-apply-user
+        method: POST
+        path: /api/v1/merchant/applications
+        key: user
+        capacity: 3
+        rate-per-second: 0.05

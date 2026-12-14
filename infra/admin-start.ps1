@@ -47,6 +47,8 @@ try {
     if ($LASTEXITCODE) {throw 'Failed to configure runner review permissions'}
     & mysql @client -e 'source infra/admin-v12.sql'
     if ($LASTEXITCODE) {throw 'Failed to configure community moderation permissions'}
+    & mysql @client -e 'source infra/admin-v13.sql'
+    if ($LASTEXITCODE) {throw 'Failed to configure merchant onboarding permissions'}
     $env:STARHUB_INTERNAL_KEY=(Get-Content "$state/internal.key" -Raw).Trim()
     $env:MYSQL_PWD=$null
     $env:STARHUB_ADMIN_INIT=Get-StarHubAdminKey 'admin' 10
