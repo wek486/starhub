@@ -71,3 +71,9 @@ CREATE TABLE IF NOT EXISTS errand_notice(
  INDEX idx_errand_notice(user_id,id),
  FOREIGN KEY(errand_id) REFERENCES errand_task(id)
 );
+
+-- Core account (SELECT on the whole schema from db.ps1) writes these tables; no DELETE.
+GRANT INSERT, UPDATE ON starhub_demo.errand_runner TO 'starhub'@'127.0.0.1';
+GRANT INSERT, UPDATE ON starhub_demo.errand_task TO 'starhub'@'127.0.0.1';
+GRANT INSERT ON starhub_demo.errand_log TO 'starhub'@'127.0.0.1';
+GRANT INSERT, UPDATE ON starhub_demo.errand_notice TO 'starhub'@'127.0.0.1';

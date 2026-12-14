@@ -59,6 +59,8 @@ struct App {
     http: reqwest::Client,
     session: Mutex<Value>,
     auth: tokio::sync::Mutex<()>,
+    /// V0.14 QR sign-in ticket: (code, secret). The secret never reaches the WebView.
+    qr: Mutex<Option<(String, String)>>,
 }
 impl App {
     fn account(&self) -> R<String> {
@@ -108,13 +110,7 @@ impl App {
         if res.status() == 401 && form_is_refresh(res.url().path()) {
             self.persist(Value::Null)?;
         }
-        let cookie = res
-            .headers()
-            .get_all("set-cookie")
-            .iter()
-            .filter_map(|v| v.to_str().ok())
-            .find(|v| v.starts_with("sh_refresh="))
-            .map(|v| v.split(';').next().unwrap().to_string());
+        let cookie = refresh_cookie(&res);
         let mut v = data(res).await?;
         v["cookie"] = json!(cookie.ok_or("未收到会话凭据")?);
         let profile = v["user"].clone();
@@ -169,6 +165,14 @@ impl App {
         Err("会话过期".into())
     }
 }
+fn refresh_cookie(res: &reqwest::Response) -> Option<String> {
+    res.headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .find(|v| v.starts_with("sh_refresh="))
+        .map(|v| v.split(';').next().unwrap().to_string())
+}
 fn form_is_refresh(path: &str) -> bool {
     path.ends_with("/refresh")
 }
@@ -187,6 +191,57 @@ async fn data(res: reqwest::Response) -> R<Value> {
 async fn login(s: State<'_, App>, username: String, password: String, campus_id: u64) -> R<Value> {
     let _guard = s.auth.lock().await;
     s.grant(Some(json!({"username":username,"password":password,"campusId":campus_id,"device":"Windows · 星集桌面"}))).await
+}
+/// V0.14: asks Core for a QR ticket. Only the code goes back to the page (it becomes the QR image).
+#[tauri::command]
+async fn qr_start(s: State<'_, App>) -> R<Value> {
+    let res = s
+        .http
+        .post(format!("{}/auth/qr", s.base))
+        .header("X-StarHub-Client", "web")
+        .json(&json!({"device":"Windows · 星集桌面"}))
+        .send()
+        .await
+        .map_err(|_| "无法连接服务器")?;
+    let v = data(res).await?;
+    let code = v["code"].as_str().ok_or("服务异常")?.to_string();
+    let secret = v["secret"].as_str().ok_or("服务异常")?.to_string();
+    *s.qr.lock().unwrap() = Some((code.clone(), secret));
+    Ok(json!({"code": code, "expiresIn": v["expiresIn"], "expiresAt": v["expiresAt"]}))
+}
+/// Polls the current ticket. On CONFIRMED the session is stored exactly like a password login;
+/// an expired or used ticket is forgotten and reported as EXPIRED so the page asks for a new one.
+#[tauri::command]
+async fn qr_poll(s: State<'_, App>) -> R<Value> {
+    let (code, secret) = s.qr.lock().unwrap().clone().ok_or("请刷新二维码")?;
+    let _guard = s.auth.lock().await;
+    let res = s
+        .http
+        .post(format!("{}/auth/qr/poll", s.base))
+        .header("X-StarHub-Client", "web")
+        .json(&json!({"code": code, "secret": secret}))
+        .send()
+        .await
+        .map_err(|_| "无法连接服务器")?;
+    let gone = res.status() == 410;
+    let cookie = refresh_cookie(&res);
+    let mut v = match data(res).await {
+        Ok(v) => v,
+        Err(e) if gone => {
+            *s.qr.lock().unwrap() = None;
+            return Ok(json!({"state": "EXPIRED", "message": e}));
+        }
+        Err(e) => return Err(e),
+    };
+    if v["state"] == "CONFIRMED" {
+        *s.qr.lock().unwrap() = None;
+        let mut grant = v["grant"].take();
+        grant["cookie"] = json!(cookie.ok_or("未收到会话凭据")?);
+        let profile = grant["user"].clone();
+        s.persist(grant)?;
+        return Ok(json!({"state": "CONFIRMED", "user": profile}));
+    }
+    Ok(json!({"state": v["state"], "scannedBy": v["scannedBy"]}))
 }
 #[tauri::command]
 fn restore(s: State<App>) -> Value {
@@ -264,6 +319,7 @@ fn main() {
                 base: format!("http://127.0.0.1:{port}/api/v1"),
                 session: Mutex::new(session),
                 auth: Default::default(),
+                qr: Default::default(),
                 http: reqwest::Client::builder()
                     .no_proxy()
                     .redirect(reqwest::redirect::Policy::none())
@@ -304,6 +360,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             login,
+            qr_start,
+            qr_poll,
             restore,
             logout,
             api,

@@ -310,3 +310,150 @@ footer {
     display: none;
   }
 }
+/* V0.14 notification center */
+.notices-page {
+  max-width: 900px;
+  padding-bottom: 48px;
+}
+.notices-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notices-head h1 small {
+  margin-left: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.notices-head .ghost,
+.notices-page .more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue);
+}
+.notices-head .ghost:disabled {
+  color: var(--muted);
+}
+.notice-kinds {
+  display: flex;
+  gap: 22px;
+  border-bottom: 1px solid #dce4f1;
+  margin: 8px 0 12px;
+  overflow-x: auto;
+}
+.notice-kinds button {
+  padding: 10px 2px;
+  white-space: nowrap;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+.notice-kinds button[aria-current] {
+  color: inherit;
+  font-weight: 700;
+  border-bottom-color: var(--blue);
+}
+.notice-kinds .count {
+  margin-left: 5px;
+  font-size: 12px;
+  color: var(--blue);
+}
+.notice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notice-list li {
+  border-bottom: 1px solid #e8edf5;
+}
+.notice-list li button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  align-items: start;
+  gap: 4px 14px;
+  padding: 16px 8px 16px 14px;
+  text-align: left;
+  position: relative;
+}
+.notice-list li.unread button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 23px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.notice-kind {
+  font-size: 13px;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.notice-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.notice-main span {
+  color: var(--muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.notice-list li:not(.unread) .notice-main b {
+  font-weight: 500;
+}
+.notice-list time {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.notice-hint {
+  grid-column: 2;
+  font-size: 12px;
+  color: var(--muted);
+}
+.notice-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 56px 0;
+  color: var(--muted);
+}
+.notices-page .more {
+  margin: 18px auto 0;
+}
+@media (max-width: 600px) {
+  .notice-list li button {
+    grid-template-columns: 1fr auto;
+  }
+  .notice-kind {
+    grid-column: 1 / -1;
+  }
+  .notice-hint {
+    grid-column: 1;
+  }
+}
+
+/* V0.14: with the 通知 bell the header has six items; only the search box gives way. */
+.bar {
+  gap: 24px;
+}
+.bar > :not(.search) {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.bar > .search {
+  min-width: 160px;
+}
+/* Where the label shows, the count follows it; the corner badge is only for the icon-only header (<= 730 px). */
+@media (min-width: 731px) {
+  .inbox-link .dot {
+    position: static;
+    margin-left: 2px;
+    border: 0;
+  }
+}

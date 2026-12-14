@@ -59,7 +59,7 @@
     {
       "path": "pages/notices/index",
       "style": {
-        "navigationBarTitleText": "跑腿通知"
+        "navigationBarTitleText": "通知"
       }
     },
     {
@@ -84,6 +84,12 @@
       "path": "pages/event-new/index",
       "style": {
         "navigationBarTitleText": "发起活动"
+      }
+    },
+    {
+      "path": "pages/qr/index",
+      "style": {
+        "navigationBarTitleText": "扫码登录"
       }
     }
   ],

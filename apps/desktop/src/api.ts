@@ -21,6 +21,18 @@ export function login(username: string, password: string, campusId: number) {
   return invoke<Profile>('login', { username, password, campusId })
 }
 
+// V0.14 QR sign-in: Rust keeps the ticket secret; the page only sees the code for the QR image.
+export type QrTicket = { code: string; expiresIn: number; expiresAt: string }
+export type QrPoll = { state: 'PENDING' | 'SCANNED' | 'REJECTED' | 'EXPIRED' | 'CONFIRMED'; scannedBy?: string; user?: Profile }
+
+export function qrStart() {
+  return invoke<QrTicket>('qr_start')
+}
+
+export function qrPoll() {
+  return invoke<QrPoll>('qr_poll')
+}
+
 export function restore() {
   return invoke<Profile | null>('restore')
 }

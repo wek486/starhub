@@ -37,13 +37,16 @@ public class Errands {
     private final ObjectMapper json;
     private final long openSeconds, pickupSeconds, deliverSeconds, confirmSeconds;
 
-    public Errands(JdbcTemplate db, ObjectMapper json,
+    private final NoticeCenter notices;
+
+    public Errands(JdbcTemplate db, ObjectMapper json, NoticeCenter notices,
                    @Value("${starhub.errand.open-seconds:7200}") long openSeconds,
                    @Value("${starhub.errand.pickup-seconds:900}") long pickupSeconds,
                    @Value("${starhub.errand.deliver-seconds:3600}") long deliverSeconds,
                    @Value("${starhub.errand.confirm-seconds:86400}") long confirmSeconds) {
         this.db = db;
         this.json = json;
+        this.notices = notices;
         this.openSeconds = openSeconds;
         this.pickupSeconds = pickupSeconds;
         this.deliverSeconds = deliverSeconds;
@@ -375,35 +378,39 @@ public class Errands {
             """, operator, from, reason, trace == null ? "" : trace.substring(0, Math.min(64, trace.length())), id);
     }
 
-    private void notice(String user, String errand, String state, String message) {
+    private void notice(String title, String user, String errand, String state, String message) {
         if (user == null) return;
         db.update("""
             INSERT INTO errand_notice(user_id,errand_id,state,message,created_at) VALUES(?,?,?,?,UTC_TIMESTAMP(3))
             """, Long.parseLong(user), Long.parseLong(errand), state, message);
+        // V0.14: the same notice in the unified notification center, in the same transaction.
+        notices.add(Long.parseLong(user), "ERRAND", "跑腿「" + NoticeCenter.cut(title, 16) + "」", message,
+                "errand:" + errand, null);
     }
 
     private void notifyParties(Errand before, String state, Long newRunner, Long operator) {
         String req = before.requesterId(), run = before.runnerId(), id = before.id();
+        String t = before.title();
         switch (state) {
-            case "ACCEPTED" -> notice(req, id, state, "跑腿员已接单，请留意取件进度");
-            case "PICKED_UP" -> notice(req, id, state, "跑腿员已取件，正在送达途中");
-            case "DELIVERED" -> notice(req, id, state, "跑腿员已送达，请确认完成并当面结算酬金");
+            case "ACCEPTED" -> notice(t, req, id, state, "跑腿员已接单，请留意取件进度");
+            case "PICKED_UP" -> notice(t, req, id, state, "跑腿员已取件，正在送达途中");
+            case "DELIVERED" -> notice(t, req, id, state, "跑腿员已送达，请确认完成并当面结算酬金");
             case "COMPLETED" -> {
-                notice(run, id, state, operator == null ? "超过确认期限，已自动完成" : "发布者已确认完成，记得当面结算酬金");
-                if (operator == null) notice(req, id, state, "超过确认期限，已自动完成");
+                notice(t, run, id, state, operator == null ? "超过确认期限，已自动完成" : "发布者已确认完成，记得当面结算酬金");
+                if (operator == null) notice(t, req, id, state, "超过确认期限，已自动完成");
             }
-            case "CANCELLED" -> notice(run, id, state, "发布者已取消这单跑腿");
-            case "EXPIRED" -> notice(req, id, state, "暂时无人接单，跑腿单已过期");
+            case "CANCELLED" -> notice(t, run, id, state, "发布者已取消这单跑腿");
+            case "EXPIRED" -> notice(t, req, id, state, "暂时无人接单，跑腿单已过期");
             case "MANUAL_REVIEW" -> {
-                notice(req, id, state, "配送超时，平台将人工核实");
-                notice(run, id, state, "配送超时，平台将人工核实");
+                notice(t, req, id, state, "配送超时，平台将人工核实");
+                notice(t, run, id, state, "配送超时，平台将人工核实");
             }
             case "OPEN" -> {
                 if (operator == null) {
-                    notice(req, id, state, "跑腿员超时未取件，已重新派到大厅");
-                    notice(run, id, state, "超时未取件，这单已被收回");
+                    notice(t, req, id, state, "跑腿员超时未取件，已重新派到大厅");
+                    notice(t, run, id, state, "超时未取件，这单已被收回");
                 } else {
-                    notice(req, id, state, "跑腿员放弃了这单，已重新派到大厅");
+                    notice(t, req, id, state, "跑腿员放弃了这单，已重新派到大厅");
                 }
             }
             default -> {}

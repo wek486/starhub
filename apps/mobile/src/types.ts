@@ -50,3 +50,11 @@ export type CampusEvent = {
   myCheckedInAt: string | null
   organizer: boolean
 }
+
+// V0.14 notification center
+export type AppNotice = { id: string; kind: string; title: string; body: string; link: string; read: boolean; createdAt: string }
+export type NoticePage = {
+  unread: { total: number; byKind: Record<string, number> }
+  items: AppNotice[]
+  nextBefore: string | null
+}

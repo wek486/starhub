@@ -22,7 +22,11 @@ public class TradeOrders {
     private final PublishingMapper listings;
     private final OutboxWriter events;
 
-    public TradeOrders(JdbcTemplate db, ObjectMapper json, PublishingMapper listings, OutboxWriter events) {
+    private final NoticeCenter notices;
+
+    public TradeOrders(JdbcTemplate db, ObjectMapper json, PublishingMapper listings, OutboxWriter events,
+                       NoticeCenter notices) {
+        this.notices = notices;
         this.db = db;
         this.json = json;
         this.listings = listings;
@@ -193,6 +197,8 @@ public class TradeOrders {
             VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(3))
             """,id,actor,previous,result.state(),reason,trace);
         events.order(result, trace);
+        // V0.14: the notice commits with the state change (record() runs inside the order transaction).
+        if (!result.state().equals(previous)) notices.order(result, actor);
         if (changed) events.listing(listings.byId(Long.parseLong(result.listingId())), trace);
         return result;
     }

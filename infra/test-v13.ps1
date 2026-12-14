@@ -88,7 +88,7 @@ try {
     Invoke-RootSql "CREATE USER '$schema'@'127.0.0.1' IDENTIFIED BY '$env:DB_PASSWORD';"
     $account=$true
     Invoke-RootSql "GRANT ALL ON $schema.* TO '$schema'@'127.0.0.1';"
-    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','v12'){
+    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','v12','v14'){
         $sql=(Get-Content "infra/$file.sql" -Raw -Encoding UTF8).Replace('starhub_demo',$schema) -replace '(?m)^GRANT .*',''
         Invoke-RootSql $sql
     }
@@ -143,8 +143,8 @@ INSERT INTO $schema.student_account(user_id,username,password_hash) SELECT id,CO
     }
 
     Write-Host '== Log scan: no access tokens or invite codes in service logs'
-    $logs=Get-ChildItem .local -Filter 'v13-*.log' | ForEach-Object { $_.FullName }
-    $logs+=Get-ChildItem .local -Filter 'v13-*.err' | ForEach-Object { $_.FullName }
+    # Service logs only (a console transcript saved as .local/v13-*.log would quote this summary).
+    $logs=foreach($n in 'core','marketing','gateway','web'){ foreach($x in 'log','err'){ if(Test-Path ".local/v13-$n.$x"){ (Resolve-Path ".local/v13-$n.$x").Path } } }
     $hits=Select-String -Path $logs -Pattern 'Bearer ' -SimpleMatch
     if($hits){throw "Sensitive text in logs: $($hits | Select-Object -First 3)"}
     if(Test-Path .local/v13-invites.txt){

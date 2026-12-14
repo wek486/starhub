@@ -79,7 +79,7 @@ try {
     Invoke-RootSql "CREATE USER '$schema'@'127.0.0.1' IDENTIFIED BY '$env:DB_PASSWORD';"
     $account=$true
     Invoke-RootSql "GRANT ALL ON $schema.* TO '$schema'@'127.0.0.1';"
-    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','v12','v12','community-demo'){
+    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','v12','v12','community-demo','v14'){
         $sql=(Get-Content "infra/$file.sql" -Raw -Encoding UTF8).Replace('starhub_demo',$schema) -replace '(?m)^GRANT .*',''
         Invoke-RootSql $sql
     }

@@ -4,7 +4,7 @@
 
 **一个“能讲清楚并发正确性、能从故障里恢复”的校园全栈项目**
 
-二手交易 · 限量抢券 · 即时聊天 · Windows 桌面端 · 小程序跑腿 · 校园社区与活动签到 · 商家工作台 · 若依管理后台
+二手交易 · 限量抢券 · 即时聊天 · Windows 桌面端 · 小程序跑腿 · 校园社区与活动签到 · 商家工作台 · 扫码登录与通知中心 · 若依管理后台
 
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot)
@@ -24,7 +24,7 @@
   <img src="docs/screens/web-chat.png" width="49%" alt="网页端商品聊天"/>
 </p>
 
-> 不是“能跑就行”的 CRUD。星集的每个版本都带着一份**隔离环境验收报告**：50 个人同时抢同一件商品只有一个成功、1000 人抢 100 张券数据库与 Redis 逐张对得上、MQ 停机后恢复不重复发券、IM 实例被杀掉后消息按序补齐、跑腿员超时后旧跑腿员再也碰不到那一单。所有结论都来自真实运行，没跑的项目老老实实标 `NOT RUN`。
+> 不是“能跑就行”的 CRUD。星集的每个版本都带着一份**隔离环境验收报告**：50 个人同时抢同一件商品只有一个成功、1000 人抢 100 张券数据库与 Redis 逐张对得上、MQ 停机后恢复不重复发券、IM 实例被杀掉后消息按序补齐、跑腿员超时后旧跑腿员再也碰不到那一单、20 个窗口抢同一张已确认的登录二维码只有一个拿到会话。所有结论都来自真实运行，没跑的项目老老实实标 `NOT RUN`。
 
 ---
 
@@ -40,6 +40,8 @@
 | **跑腿抢单** 🆕 | 抢单是一条条件更新；每次（重新）派单 `epoch+1`，跑腿员的每个动作都要带上 epoch | 3 轮 × 50 个跑腿员同时抢 → 每轮恰好 1 人成功；超时重派后旧跑腿员 409；12 次“截止瞬间取件”竞态无一双写 |
 | **活动报名** 🆕 | 报名、取消、签到都先锁活动行，计数与报名行同一事务变化；签到是带 `checked_in_at IS NULL` 的条件更新 | 200 人同时抢 50 个名额 → 恰好 50 人成功、计数等于行数；20 次连点签到只记一次；猜签到码被限流 |
 | **商家入驻与店员** 🆕 | 开店申请靠生成列唯一键保证“一人一份”；审批锁申请行；邀请码一次性、只存哈希，加入时锁邀请行再条件更新 | 8 个并发审批只建 1 家店；10 人抢同一个邀请码只有 1 人加入；两家店的流水和报表互查一律 403，日报逐日等于流水 |
+| **扫码登录** 🆕 | 二维码状态机放在 Redis Lua 里，确认后的第一次轮询原子地把码改成“已用”；键和 secret 只存 SHA-256；桌面端的 secret 和令牌只在 Rust 里 | 20 个并发轮询 → 1 个会话 + 19 个 410；10 台手机抢扫一张码只有 1 台成功；过期码、已用码、被取消的码一律兑换不了 |
+| **踢出与补齐** 🆕 | 会话删掉后 IM 巡检以 4401 关闭它的长连接；重登后按序号 `afterSeq` 拉取 | 移除设备 1.4 秒后长连接断开、令牌与刷新全部失效；离线期间的 5 条消息重登后按序补齐，不重不漏 |
 | **网关限流** | Redis 令牌桶，按用户 / IP / 活动多维度，Redis 不可用时可降级为本地桶 | 抢券、发消息、发跑腿都有 429 + `Retry-After`，前端用同一请求号重试 |
 
 还有：Spring Cloud Gateway 统一入口、Nacos 注册与动态配置、双实例下线验证、Elasticsearch 中文检索（CJK 分词）（高亮、联想、游标翻页，ES 宕机自动降级 MySQL）、Redis 详情缓存与失效重试、若依后台审核与权限隔离、请求 ID 全链路日志、阿里云 OSS 私有图片。
@@ -53,6 +55,14 @@
 | 商家工作台：经营报表（ECharts） | 商家工作台：店员与邀请码 |
 |---|---|
 | ![报表](docs/screens/web-merchant-report.png) | ![店员](docs/screens/web-merchant-staff.png) |
+
+| 网页端：扫码登录 | 网页端：通知中心 |
+|---|---|
+| ![扫码登录](docs/screens/web-qr-login.png) | ![通知中心](docs/screens/web-notices.png) |
+
+| 小程序：确认电脑登录 | 小程序：登录设备与移除 | 小程序：通知 |
+|---|---|---|
+| <img src="docs/screens/mobile-qr-confirm.png" width="260"/> | <img src="docs/screens/mobile-devices.png" width="260"/> | <img src="docs/screens/mobile-notices.png" width="260"/> |
 
 | 小程序：市集 | 小程序：跑腿大厅 | 小程序：抢单成功 |
 |---|---|---|
@@ -158,6 +168,8 @@ npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-
 (Get-Content .local/student1.key -Raw).Trim() | Set-Clipboard   # 复制 student1 的密码
 ```
 
+**试试扫码登录**：网页或桌面端登录页切到“扫码登录”；手机（或浏览器里的 H5 版）用 student1 登录后进入“我的 → 扫码登录”。微信小程序会打开相机；H5 没有相机，用任意扫码工具读出二维码内容 `starhub:qr:…` 粘贴进去即可。
+
 种子数据：两个校区、四个分类、10 件演示商品（`infra/seed.sql`、`infra/trade-demo.sql`），跑腿演示数据（`infra/errand-demo.sql`）、社区与活动演示数据（`infra/community-demo.sql`）。压测与验收脚本会在**临时库**里批量造账号（如 `v11u200001…200600`）和 1 万条商品，跑完即删，不碰演示库。
 
 ## ✅ 验收是怎么做的
@@ -171,6 +183,8 @@ powershell -File infra/test-v11.ps1 -ServerRoot <打包好的副本>/server
 powershell -File infra/test-v12.ps1 -ServerRoot <打包好的副本>/server
 # 例：V0.13 商家工作台（营销服务不需要 RabbitMQ）
 powershell -File infra/test-v13.ps1 -ServerRoot <打包好的副本>/server
+# 例：V0.14 扫码登录、踢出与通知（加 -DesktopTest 连 Tauri 桌面端一起测）
+powershell -File infra/test-v14.ps1 -ServerRoot <打包好的副本>/server -DesktopTest
 ```
 
 | 版本 | 内容 | 报告 |
@@ -183,7 +197,8 @@ powershell -File infra/test-v13.ps1 -ServerRoot <打包好的副本>/server
 | V0.10 | Tauri 桌面端：DPAPI、SQLite 离线缓存、分片文件 | [报告](docs/11-v10-report.md) |
 | V0.11 | 小程序 + 跑腿：资格审核、50 人抢单、超时重派、epoch 防旧跑腿员 | [报告](docs/12-v11-report.md) |
 | V0.12 | 校园社区：帖子、失物招领、举报自动隐藏；活动报名 200 抢 50、签到码签到 | [报告](docs/13-v12-report.md) |
-| **V0.13** | **商家工作台：入驻审核、邀请码加店员、权限分级、核销流水、ECharts 日报、店长起草活动** | [报告](docs/14-v13-report.md) |
+| V0.13 | 商家工作台：入驻审核、邀请码加店员、权限分级、核销流水、ECharts 日报、店长起草活动 | [报告](docs/14-v13-report.md) |
+| **V0.14** | **小程序扫码登录网页和桌面端、设备列表与踢出（长连接断开、重登补齐）、统一通知中心** | [报告](docs/15-v14-report.md) |
 
 报告只用四种状态：`PASS` / `FAIL` / `BLOCKED` / `NOT RUN`。没有实际运行的项目不会写成通过，例如“在另一台 Windows 用户下安装桌面端”“微信真机（需要 AppID）”都明确标注为 `NOT RUN` 或 `BLOCKED`。
 
@@ -194,7 +209,7 @@ powershell -File infra/test-v13.ps1 -ServerRoot <打包好的副本>/server
 - [x] 第 11–12 周：uni-app 小程序、跑腿发布与抢单、超时重派、通知
 - [x] 第 13 周：商家入驻申请与员工权限、核销流水报表
 - [x] 第 14 周：社区帖子、失物招领、活动报名与签到
-- [ ] 第 15 周：小程序扫码登录桌面端、通知中心
+- [x] 第 15 周：小程序扫码登录桌面端、设备踢出、通知中心
 - [ ] 第 16 周：备份还原、部署回滚演练、全链路日志
 
 完整计划与取舍见 [路线图](docs/01-roadmap.md)。

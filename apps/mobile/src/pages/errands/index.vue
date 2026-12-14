@@ -19,11 +19,11 @@ async function load() {
     const [list, me, notices] = await Promise.all([
       api<Errand[]>('/errands'),
       api<Runner | null>('/me/runner'),
-      api<{ unread: number }>('/me/errand-notices'),
+      api<{ byKind: Record<string, number> }>('/me/notifications/unread'),
     ])
     hall.value = list
     runner.value = me
-    unread.value = notices.unread
+    unread.value = notices.byKind.ERRAND ?? 0
   } catch (e) {
     toast((e as Error).message)
   } finally {
@@ -62,7 +62,7 @@ async function grab(e: Errand) {
 }
 const open = (e: Errand) => uni.navigateTo({ url: '/pages/errand/index?id=' + e.id })
 const post = () => uni.navigateTo({ url: session.profile ? '/pages/post/index' : '/pages/login/index' })
-const notices = () => uni.navigateTo({ url: '/pages/notices/index' })
+const notices = () => uni.navigateTo({ url: '/pages/notices/index?kind=ERRAND' })
 </script>
 
 <template>

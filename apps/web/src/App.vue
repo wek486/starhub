@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, defineAsyncComponent } from 'vue'
 import { Star, ArrowRight, Monitor, X, LogOut } from 'lucide-vue-next'
 import Market from './Market.vue'
 import Art from './Art.vue'
 import { api, login, logout, refresh, profile } from './auth'
+// V0.14: the QR panel (and its encoder) loads only when someone opens the QR tab.
+const QrLogin = defineAsyncComponent(() => import('./QrLogin.vue'))
 
 type Device = { sid: string; name: string; loginTime: number; current: boolean }
 const ready = ref(false),
@@ -14,6 +16,7 @@ const username = ref(''),
   password = ref(''),
   campus = ref(1)
 const devices = ref<Device[]>([])
+const mode = ref<'password' | 'qr'>('password')
 const dialog = ref<HTMLDialogElement>()
 onMounted(async () => {
   try {
@@ -91,6 +94,14 @@ async function manage(sid?: string) {
     <form @submit.prevent="enter">
       <div class="brand"><Star fill="currentColor" />星集 <b>StarHub</b></div>
       <h1>登录校园市集</h1>
+      <div class="login-mode" role="tablist">
+        <button type="button" role="tab" :aria-selected="mode === 'password'" data-test="mode-password"
+          @click="mode = 'password'">账号登录</button>
+        <button type="button" role="tab" :aria-selected="mode === 'qr'" data-test="mode-qr"
+          @click="mode = 'qr'">扫码登录</button>
+      </div>
+      <QrLogin v-if="mode === 'qr'" />
+      <template v-else>
       <label
         >所在校区<select v-model="campus">
           <option :value="1">湖畔校区</option>
@@ -119,6 +130,7 @@ async function manage(sid?: string) {
         {{ busy ? '登录中…' : '登录' }}<ArrowRight :size="18" />
       </button>
       <small>请使用校区对应的学生账号登录。</small>
+      </template>
     </form>
   </main>
 </template>

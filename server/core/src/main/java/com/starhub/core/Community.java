@@ -25,7 +25,11 @@ public class Community {
     private final JdbcTemplate db;
     private final int hideAfter;
 
-    public Community(JdbcTemplate db, @Value("${starhub.community.hide-after-reports:3}") int hideAfter) {
+    private final NoticeCenter notices;
+
+    public Community(JdbcTemplate db, NoticeCenter notices,
+                     @Value("${starhub.community.hide-after-reports:3}") int hideAfter) {
+        this.notices = notices;
         this.db = db;
         this.hideAfter = hideAfter;
     }
@@ -158,7 +162,15 @@ public class Community {
             INSERT IGNORE INTO community_comment(post_id,author_id,body,request_id,created_at)
             VALUES(?,?,?,?,UTC_TIMESTAMP(3))
             """, id, user, body, requestKey);
-        if (inserted == 1) db.update("UPDATE community_post SET comment_count=comment_count+1 WHERE id=?", id);
+        if (inserted == 1) {
+            db.update("UPDATE community_post SET comment_count=comment_count+1 WHERE id=?", id);
+            if (!post.mine()) {
+                long comment = db.queryForObject("SELECT id FROM community_comment WHERE author_id=? AND request_id=?",
+                        Long.class, user, requestKey);
+                notices.add(Long.parseLong(post.authorId()), "COMMUNITY", "「" + NoticeCenter.cut(post.title(), 16) + "」有新评论",
+                        body, "post:" + id, "comment:" + comment);
+            }
+        }
         return detail(user, id);
     }
 
@@ -209,6 +221,8 @@ public class Community {
                     INSERT INTO community_moderation(post_id,operator_id,action,reason,created_at)
                     VALUES(?,NULL,'AUTO_HIDE',?,UTC_TIMESTAMP(3))
                     """, id, hideAfter + " 人举报后自动隐藏");
+                notices.add(Long.parseLong(post.authorId()), "COMMUNITY", "帖子已被暂时隐藏",
+                        "「" + NoticeCenter.cut(post.title(), 20) + "」被多人举报，平台核实后会恢复或处理", "post:" + id, null);
             }
         }
         // A reporter who can no longer see the post gets an empty detail instead of an error.
@@ -257,6 +271,12 @@ public class Community {
         }
         db.update("INSERT INTO community_moderation(post_id,operator_id,action,reason,created_at) VALUES(?,?,?,?,UTC_TIMESTAMP(3))",
                 id, operator, action, reason);
-        return db.query(SELECT + " WHERE p.id=?", (rs, n) -> map(rs, 0), id).getFirst();
+        Post result = db.query(SELECT + " WHERE p.id=?", (rs, n) -> map(rs, 0), id).getFirst();
+        String title = "「" + NoticeCenter.cut(result.title(), 20) + "」";
+        if ("HIDE".equals(action))
+            notices.add(Long.parseLong(result.authorId()), "COMMUNITY", "帖子已被平台隐藏", title + "：" + reason, "post:" + id, null);
+        else
+            notices.add(Long.parseLong(result.authorId()), "COMMUNITY", "帖子已恢复显示", title + "经平台核实后已恢复", "post:" + id, null);
+        return result;
     }
 }

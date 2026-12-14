@@ -15,14 +15,16 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1")
 public class AuthController {
     private final SessionStore sessions;
+    private final NoticeCenter notices;
     private final StudentMapper users;
     private final BCryptPasswordEncoder passwords;
     private final String dummy;
     private final boolean secure;
 
-    AuthController(SessionStore sessions, StudentMapper users, BCryptPasswordEncoder passwords,
+    AuthController(SessionStore sessions, StudentMapper users, BCryptPasswordEncoder passwords, NoticeCenter notices,
                    @Value("${starhub.secure-cookie:true}") boolean secure) {
         this.sessions=sessions;
+        this.notices=notices;
         this.users=users;
         this.passwords=passwords;
         this.dummy=passwords.encode(java.util.UUID.randomUUID().toString());
@@ -45,7 +47,7 @@ public class AuthController {
                 .maxAge(value.isEmpty()? Duration.ZERO:SessionStore.LIFETIME).build().toString());
     }
 
-    private Grant grant(SessionStore.Tokens tokens,HttpServletResponse response) {
+    Grant grant(SessionStore.Tokens tokens,HttpServletResponse response) {
         Profile profile=profile(tokens.session());
         cookie(response,tokens.refresh());
         return new Grant(profile,tokens.access(),SessionStore.ACCESS_SECONDS);
@@ -64,7 +66,9 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"校区、账号或密码不正确");
         String device=form.device()==null?"网页":form.device().strip();
         if (device.isEmpty() || device.length()>40) device="网页";
-        return ApiResponse.ok(grant(sessions.open(account.id(),device),response),requestId);
+        var tokens=sessions.open(account.id(),device);
+        notices.signIn(account.id(),tokens.session().sid(),device,false);
+        return ApiResponse.ok(grant(tokens,response),requestId);
     }
 
     @PostMapping("/auth/refresh")

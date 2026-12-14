@@ -99,3 +99,11 @@ CREATE TABLE IF NOT EXISTS event_enrollment(
  FOREIGN KEY(event_id) REFERENCES campus_event(id),
  FOREIGN KEY(user_id) REFERENCES app_user(id)
 );
+
+-- Core account (SELECT on the whole schema from db.ps1) writes these tables; no DELETE.
+GRANT INSERT, UPDATE ON starhub_demo.community_post TO 'starhub'@'127.0.0.1';
+GRANT INSERT ON starhub_demo.community_comment TO 'starhub'@'127.0.0.1';
+GRANT INSERT ON starhub_demo.community_report TO 'starhub'@'127.0.0.1';
+GRANT INSERT ON starhub_demo.community_moderation TO 'starhub'@'127.0.0.1';
+GRANT INSERT, UPDATE ON starhub_demo.campus_event TO 'starhub'@'127.0.0.1';
+GRANT INSERT, UPDATE ON starhub_demo.event_enrollment TO 'starhub'@'127.0.0.1';

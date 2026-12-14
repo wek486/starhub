@@ -9,6 +9,7 @@ import {
   Heart,
   Star,
   MessageCircle,
+  Bell,
 } from 'lucide-vue-next'
 import Art from './Art.vue'
 import Photo from './Photo.vue'
@@ -16,6 +17,8 @@ import Publishing from './Publishing.vue'
 import Orders from './Orders.vue'
 import Coupons from './Coupons.vue'
 import Merchant from './Merchant.vue'
+import Notices from './Notices.vue'
+import { notices, refreshUnread, watchUnread } from './notices'
 import Messages from './im/Messages.vue'
 import { im, start as startChat, stop as stopChat, openListing, failure as chatFailure } from './im/client'
 import { badge } from './im/format'
@@ -70,6 +73,10 @@ const coupons = computed(
 )
 // V0.8: the merchant page is restricted by the server; the link is only shown to shop staff.
 const merchant = computed(() => id.value === 'merchant')
+// V0.14: #notices, the notification center.
+const noticePage = computed(() => id.value === 'notices')
+const stopUnread = watchUnread()
+watch(id, () => refreshUnread())
 // V0.9: #messages and #messages/{conversationId}. The chat connection lives as long as this page,
 // which App.vue keys by the signed-in user, so switching accounts starts from an empty state.
 const messages = computed(
@@ -289,6 +296,7 @@ onUnmounted(() => {
   observer?.disconnect()
   release()
   stopChat()
+  stopUnread()
 })
 
 function failure(e: unknown) {
@@ -477,6 +485,16 @@ const countText = computed(() => {
           badge(im.total)
         }}</span></a
       >
+      <a
+        href="#notices"
+        class="inbox-link"
+        :aria-label="notices.unread.total ? '通知，' + notices.unread.total + ' 条未读' : '通知'"
+        data-test="notice-link"
+        ><Bell :size="20" /><span>通知</span
+        ><span v-if="notices.unread.total" class="dot" data-test="notice-badge">{{
+          badge(notices.unread.total)
+        }}</span></a
+      >
       <button aria-label="登录设备" class="account" @click="$emit('devices')">
         <UserCircle :size="22" /><span>{{ profile?.username }}</span>
       </button>
@@ -486,6 +504,7 @@ const countText = computed(() => {
   <Orders v-else-if="orders" :route="id" :key="id" />
   <Coupons v-else-if="coupons" :route="id" :key="id" />
   <Merchant v-else-if="merchant" :key="id" />
+  <Notices v-else-if="noticePage" @devices="$emit('devices')" />
   <Messages v-else-if="messages" :route="id" />
   <main v-else class="wrap">
     <a v-if="id" class="back" href="#"><ArrowLeft :size="20" />返回市集</a>

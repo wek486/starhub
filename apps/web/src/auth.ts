@@ -43,12 +43,8 @@ async function exchange(path: string, body?: object) {
   save(data)
 }
 
-export async function login(
-  username: string,
-  password: string,
-  campusId: number,
-) {
-  const device =
+function deviceName() {
+  return (
     (/Mobile|Android/.test(navigator.userAgent) ? '手机' : '电脑') +
     ' · ' +
     (/Edg/.test(navigator.userAgent)
@@ -56,10 +52,54 @@ export async function login(
       : /Chrome/.test(navigator.userAgent)
         ? 'Chrome'
         : '浏览器')
+  )
+}
+
+export async function login(
+  username: string,
+  password: string,
+  campusId: number,
+) {
+  const device = deviceName()
   await navigator.locks.request('starhub-refresh', () =>
     exchange('login', { username, password, campusId, device }),
   )
   channel.postMessage('login')
+}
+
+// V0.14 QR sign-in: this page asks for a ticket (code for the QR image, secret kept here), then
+// polls until a signed-in phone confirms. The poll that sees the confirmation receives the session
+// (refresh cookie included) exactly like a password login.
+export type QrTicket = { code: string; secret: string; expiresIn: number; expiresAt: string }
+export type QrState = { state: 'PENDING' | 'SCANNED' | 'REJECTED' | 'CONFIRMED'; scannedBy?: string; grant?: Grant }
+
+async function qrCall<T>(path: string, body: object): Promise<T> {
+  const response = await fetch('/api/v1/auth/' + path, {
+    method: 'POST',
+    headers: { 'X-StarHub-Client': 'web', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok)
+    throw Object.assign(Error(result?.message ?? (response.status === 429 ? '操作频繁，请稍后再试' : '登录服务暂时不可用')), {
+      status: response.status,
+    })
+  return result.data
+}
+
+export function qrStart() {
+  return qrCall<QrTicket>('qr', { device: deviceName() + ' · 扫码' })
+}
+
+export async function qrPoll(ticket: QrTicket) {
+  const result = await navigator.locks.request('starhub-refresh', async () => {
+    const r = await qrCall<QrState>('qr/poll', { code: ticket.code, secret: ticket.secret })
+    if (r.state === 'CONFIRMED' && r.grant) save(r.grant)
+    return r
+  })
+  if (result.state === 'CONFIRMED') channel.postMessage('login')
+  return result
 }
 
 export function refresh() {
