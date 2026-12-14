@@ -2,10 +2,13 @@
 
 # ⭐ 星集 StarHub
 
-**一个“能讲清楚并发正确性、能从故障里恢复”的校园全栈项目**
+### 校园全栈项目：每一处并发与故障都用真实运行来证明
 
-二手交易 · 限量抢券 · 即时聊天 · Windows 桌面端 · 小程序跑腿 · 校园社区与活动签到 · 商家工作台 · 扫码登录与通知中心 · 若依管理后台
+二手交易 · 限量抢券 · 即时聊天 · 跑腿抢单 · 社区与活动签到 · 商家工作台 · 扫码登录 · 若依管理后台
+<br/>Spring Cloud 微服务 + Vue 3 网页 + uni-app 小程序 + Tauri/Rust 桌面端
 
+[![build](https://github.com/wek486/starhub/actions/workflows/build.yml/badge.svg)](https://github.com/wek486/starhub/actions/workflows/build.yml)
+[![release](https://img.shields.io/github/v/release/wek486/starhub?label=release)](https://github.com/wek486/starhub/releases/latest)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-Gateway%20%7C%20Nacos-6DB33F)
@@ -17,10 +20,7 @@
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-outbox-FF6600?logo=rabbitmq&logoColor=white)
 ![Elasticsearch](https://img.shields.io/badge/Elasticsearch-CJK-005571?logo=elasticsearch)
 
-[![build](https://github.com/wek486/starhub/actions/workflows/build.yml/badge.svg)](https://github.com/wek486/starhub/actions/workflows/build.yml)
-[![release](https://img.shields.io/github/v/release/wek486/starhub?label=release)](https://github.com/wek486/starhub/releases/latest)
-
-### 👉 [在线体验（不用装任何东西）](https://wek486.github.io/starhub/) · [下载 Release](https://github.com/wek486/starhub/releases/latest) · [答辩脚本](docs/17-defense.md)
+**[🚀 在线体验](https://wek486.github.io/starhub/)** · **[📦 下载安装包](https://github.com/wek486/starhub/releases/latest)** · **[🏗️ 架构说明](docs/16-architecture.md)** · **[🎤 答辩脚本](docs/17-defense.md)** · **[📊 压测原始数据](docs/loadtest/)**
 
 </div>
 
@@ -29,13 +29,87 @@
   <img src="docs/screens/web-chat.png" width="49%" alt="网页端商品聊天"/>
 </p>
 
-> 不是“能跑就行”的 CRUD。星集的每个版本都带着一份**隔离环境验收报告**：50 个人同时抢同一件商品只有一个成功、1000 人抢 100 张券数据库与 Redis 逐张对得上、MQ 停机后恢复不重复发券、IM 实例被杀掉后消息按序补齐、跑腿员超时后旧跑腿员再也碰不到那一单、20 个窗口抢同一张已确认的登录二维码只有一个拿到会话。所有结论都来自真实运行，没跑的项目老老实实标 `NOT RUN`。
+> **在线体验**：打开 [wek486.github.io/starhub](https://wek486.github.io/starhub/)，用 `student1` / `starhub` 登录，可以搜商品、预约、和卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；真正的并发与故障恢复请按[快速开始](#-快速开始windows)在本地跑完整版。
 
-> **30 秒体验**：打开 [在线体验版](https://wek486.github.io/starhub/)，用 `student1` / `starhub` 登录，搜商品、预约、找卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；想看真正的并发与故障恢复，按下面的“快速开始”在本地跑完整版。
+## ⚡ 一眼看懂
 
----
+| | 数字 | 证据 |
+|---|---|---|
+| 🎫 **抢券零超卖** | 1000 个账号共发 4000 次请求，抢 100 张券：**正好发出 100 张，系统错误 0**；907 rps，HTTP p95 500 ms | [原始数据](docs/loadtest/v08-claim-load-unlimited.json) |
+| 🛒 **只成交一次** | 50 个买家同时预约同一件商品：**1 单成功，49 个冲突** | [V0.4 订单验收](infra/test-orders.ps1) |
+| 🏃 **抢单不双写** | 3 轮 × 50 个跑腿员同时抢一单：**每轮恰好 1 人成功**；超时重派后，旧跑腿员的任何操作都返回 409 | [V0.11 报告](docs/12-v11-report.md) |
+| 🎟️ **名额不超报** | 200 人同时抢 50 个活动名额：**恰好 50 人成功**，计数始终等于报名行数 | [V0.12 报告](docs/13-v12-report.md) |
+| 💬 **消息不丢不乱** | 两个 IM 实例、丢包 / 重复 / 延迟注入、实例被杀后重启：**序号连续，不重不漏** | [V0.9 报告](docs/10-v09-report.md) |
+| 🔁 **能从故障恢复** | MQ 停机后恢复不重复发券；坏版本部署后**自动回滚**；备份还原到新库后删除原库，数据完整 | [V0.8](docs/07-v08-report.md) · [V0.15](docs/18-v15-report.md) |
+| ✅ **结论来自真实运行** | 15 个版本，每版一份隔离环境验收报告：临时库、临时 Redis、临时端口，结束自动清理 | [验收是怎么做的](#-验收是怎么做的) |
 
-## ✨ 亮点
+## 🎯 面试可以聊的技术点
+
+每一条都能在代码和报告里找到出处。
+
+<details>
+<summary><b>1. 高并发抢券怎样做到不超卖、不重复发？</b></summary>
+
+同步路径只做 Redis Lua 原子预占（[`claim.lua`](server/marketing/src/main/resources/lua/claim.lua)），立即返回 202；预占结果写入 Redis Stream，由 [`StreamRelay`](server/marketing/src/main/java/com/starhub/marketing/StreamRelay.java) 可靠转发到 RabbitMQ；[`ClaimWorker`](server/marketing/src/main/java/com/starhub/marketing/ClaimWorker.java) 在 MySQL 事务里依靠唯一约束、行锁和 `remaining>0` 发券，提交后才 ACK。重复消息复用原结果。压测后三方核对：MySQL 发放数、Redis 余量、去重持有人数。
+</details>
+
+<details>
+<summary><b>2. 旧实例“复活”后乱写数据怎么办？（epoch 栅栏）</b></summary>
+
+每次重建库存或重新派单，epoch 加 1；Worker、对账、补偿和跑腿员的每个动作都要带上 epoch，过期的一律拒绝。见 [`Recovery`](server/marketing/src/main/java/com/starhub/marketing/Recovery.java)、[`Errands`](server/core/src/main/java/com/starhub/core/Errands.java)。
+</details>
+
+<details>
+<summary><b>3. 数据库和消息队列怎样保持一致？（outbox）</b></summary>
+
+业务数据与待发送事件在同一个事务里写入 outbox 表，[`OutboxRelay`](server/core/src/main/java/com/starhub/core/OutboxRelay.java) 异步投递并重试；消费端按消息 ID 去重。搜索索引、交易通知、聊天推送都走这条路。
+</details>
+
+<details>
+<summary><b>4. 幂等与重试</b></summary>
+
+预约、领券、核销、发消息都接受 `Idempotency-Key` 或客户端消息 ID，与业务行在同一事务落库：同键重放返回同一结果，同键不同内容返回 409。前端遇到 429 用同一个键按 `Retry-After` 退避。见 [`TradeOrders`](server/core/src/main/java/com/starhub/core/TradeOrders.java)。
+</details>
+
+<details>
+<summary><b>5. 分布式限流与降级</b></summary>
+
+网关里的 Redis 令牌桶按用户、IP、活动多个维度限流（[`RateLimiter`](server/gateway/src/main/java/com/starhub/gateway/ratelimit/RateLimiter.java)）；Redis 超时可以降级为本实例内存桶。原始数据里有限流开、关两组压测对比。
+</details>
+
+<details>
+<summary><b>6. 即时聊天的顺序、补齐与多实例路由</b></summary>
+
+消息先落库再推送；会话内 `seq` 连续，客户端发现缺口时按 `afterSeq` 补齐；Redis 记录每个用户连在哪个 IM 节点。见 [`Chats`](server/im/src/main/java/com/starhub/im/Chats.java)、[`Dispatcher`](server/im/src/main/java/com/starhub/im/Dispatcher.java)。
+</details>
+
+<details>
+<summary><b>7. 缓存怎样防击穿、防穿透？</b></summary>
+
+商品详情缓存空值，并发未命中时合并成一次回源，更新后经消息失效（[`ListingCache`](server/core/src/main/java/com/starhub/core/ListingCache.java)）。1 万商品、32 并发压测中，每次请求的详情 SQL 从 1 条降到约 0（[原始数据](docs/loadtest/v06-load.json)）。
+</details>
+
+<details>
+<summary><b>8. 一个请求出问题时，怎样跨服务排查？</b></summary>
+
+网关统一发放请求号，经 Feign 请求头和 RabbitMQ `correlationId` 传到每个服务，日志 MDC 里都有它；`infra/trace.ps1 -Id` 一次列出所有服务的相关日志。见 [架构说明第 3 节](docs/16-architecture.md#3-一次请求怎样流过系统v015-全链路请求号)。
+</details>
+
+<details>
+<summary><b>9. 安全设计</b></summary>
+
+每个服务一个独立库和最小权限账号；扫码登录的码与 secret 只存 SHA-256，状态机在 Redis Lua 里（[`QrLogin`](server/core/src/main/java/com/starhub/core/QrLogin.java)）；刷新凭据轮换并检测重放；桌面端会话用 Windows DPAPI 加密；仓库里没有任何固定口令，CI 会扫描密钥特征。
+</details>
+
+## 🛠️ 工程化
+
+- **CI**：每次推送都跑仓库卫生检查、服务端与后台 `mvn verify`、三个前端的类型检查与构建，以及 Windows 上的 Tauri 构建与 Rust 测试。
+- **自动发布**：推送 `v*` 标签后自动构建服务端、网页、后台、H5、小程序和 Windows 安装包，发布到 [Releases](https://github.com/wek486/starhub/releases)。
+- **在线演示**：推送 main 后自动把演示版网页发布到 GitHub Pages。
+- **运维脚本**：备份（校验和 + 逐表行数）、还原（防篡改、防覆盖）、部署（健康检查失败自动回滚）、按请求号追踪日志。
+- **诚实的验收**：报告只用 `PASS` / `FAIL` / `BLOCKED` / `NOT RUN` 四种状态，没跑的不写成通过。
+
+## ✨ 功能亮点
 
 | 场景 | 怎么做到“只成功一次” | 验收里实际跑过的 |
 |---|---|---|
