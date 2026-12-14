@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sha256 as digest } from '../insecure-context'
 import { onUnmounted, ref } from 'vue'
 import { Download } from 'lucide-vue-next'
 import { imFile } from '../auth'
@@ -17,7 +18,7 @@ async function download() {
   const { id, name, size, sha256 } = props.file
   try {
     const blob = await imFile(id, controller.signal)
-    const bytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+    const bytes = await digest(await blob.arrayBuffer())
     const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
     if (blob.size !== size || hash !== sha256.toLowerCase()) {
       error.value = '文件校验失败，请重新下载'

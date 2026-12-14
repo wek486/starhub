@@ -1,0 +1,20 @@
+[Unit]
+Description=StarHub %i
+After=network.target mysql.service redis-server.service rabbitmq-server.service
+
+[Service]
+User=starhub
+Group=starhub
+EnvironmentFile=/etc/starhub/%i.env
+ExecStart=/usr/bin/java -Xms48m -Xmx176m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=64m -XX:+ExitOnOutOfMemoryError -jar /opt/starhub/jars/%i-1.0-SNAPSHOT.jar
+WorkingDirectory=/var/lib/starhub
+MemoryHigh=380M
+MemoryMax=460M
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

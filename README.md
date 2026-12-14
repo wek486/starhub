@@ -29,7 +29,7 @@
   <img src="docs/screens/web-chat.png" width="49%" alt="网页端商品聊天"/>
 </p>
 
-> **在线体验**：打开 [wek486.github.io/starhub](https://wek486.github.io/starhub/)，用 `student1` / `starhub` 登录（[全部演示账号](#-演示账号)），可以搜商品、预约、和卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；真正的并发与故障恢复请按[快速开始](#-快速开始windows)在本地跑完整版。
+> **在线体验**：真实后端的服务器版 [114.55.145.30](http://114.55.145.30/)，或纯前端的 [wek486.github.io/starhub](https://wek486.github.io/starhub/)，都用 `student1` / `starhub` 登录（[全部演示账号](#-演示账号)），可以搜商品、预约、和卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；真正的并发与故障恢复请按[快速开始](#-快速开始windows)在本地跑完整版。
 
 ## ⚡ 一眼看懂
 
@@ -246,6 +246,16 @@ npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-
 各服务的端口、环境变量、启动参数和故障演示步骤见 [开发与运维手册](docs/00-dev-guide.md)。
 
 ## 🔑 演示账号
+
+### 服务器版（[114.55.145.30](http://114.55.145.30/)，真实后端）
+
+| 账号 | 密码 | 校区 | 看什么 |
+|---|---|---|---|
+| `student1` | `starhub` | 湖畔校区 | 买家：搜商品、预约、和卖家实时聊天（WebSocket）、通知、扫码登录 |
+| `student2` | `starhub` | 松林校区 | 跨校区数据隔离：看不到湖畔校区的商品 |
+| `student3` | `starhub` | 湖畔校区 | 卖家、跑腿员、湖畔咖啡店长（商家工作台） |
+
+手机版（H5）：[114.55.145.30/h5/](http://114.55.145.30/h5/)。这是一台 2 GB 内存的小服务器，跑的是精简部署：网关、核心、聊天、营销 4 个服务 + MySQL + Redis + RabbitMQ，没有 Elasticsearch（搜索自动降级为 MySQL，页面上会提示）和若依后台。公共账号大家共用，看到别人留下的数据很正常。部署脚本见 [`infra/linux/install.sh`](infra/linux/install.sh)。
 
 ### 在线体验版（[wek486.github.io/starhub](https://wek486.github.io/starhub/)）
 
