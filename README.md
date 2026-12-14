@@ -29,7 +29,7 @@
   <img src="docs/screens/web-chat.png" width="49%" alt="网页端商品聊天"/>
 </p>
 
-> **在线体验**：打开 [wek486.github.io/starhub](https://wek486.github.io/starhub/)，用 `student1` / `starhub` 登录，可以搜商品、预约、和卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；真正的并发与故障恢复请按[快速开始](#-快速开始windows)在本地跑完整版。
+> **在线体验**：打开 [wek486.github.io/starhub](https://wek486.github.io/starhub/)，用 `student1` / `starhub` 登录（[全部演示账号](#-演示账号)），可以搜商品、预约、和卖家聊天、抢一张咖啡券、试试扫码登录。在线版是浏览器里的模拟后端，数据只存在你本机；真正的并发与故障恢复请按[快速开始](#-快速开始windows)在本地跑完整版。
 
 ## ⚡ 一眼看懂
 
@@ -245,21 +245,40 @@ npm run build:mp-weixin          # 用微信开发者工具导入 dist/build/mp-
 
 各服务的端口、环境变量、启动参数和故障演示步骤见 [开发与运维手册](docs/00-dev-guide.md)。
 
-## 🔑 测试账号与数据
+## 🔑 演示账号
 
-所有密码都在首次初始化时**随机生成**，保存在本机 `.local/*.key`（已被 `.gitignore` 排除），仓库里没有任何固定口令或云凭据。
+### 在线体验版（[wek486.github.io/starhub](https://wek486.github.io/starhub/)）
 
-| 账号 | 校区 | 用途 |
-|---|---|---|
-| student1 | 湖畔校区 | 买家；名下有一单待接的跑腿；有一份待审核的开店申请 |
-| student2 | 松林校区 | 验证跨校区数据隔离 |
-| student3 | 湖畔校区 | 卖家；已通过审核的跑腿员；湖畔咖啡店长 |
-| admin | — | 若依管理员：商品审核、活动、对账、跑腿员审核、社区内容审核 |
-| observer | — | 只读观察员，验证后台权限 |
+| 账号 | 密码 | 校区 | 看什么 |
+|---|---|---|---|
+| `student1` | `starhub` | 湖畔校区 | 买家视角：搜商品、预约、联系卖家、抢券、通知、扫码登录 |
+| `student3` | `starhub` | 湖畔校区 | 卖家视角：收到“商品被预约”的通知 |
+
+在线版是浏览器里的模拟后端，数据只存在你的浏览器里，登录页有“一键重置”。
+
+### 本地完整版
+
+| 账号 | 校区 | 登录地址 | 用途 |
+|---|---|---|---|
+| student1 | 湖畔校区 | http://127.0.0.1:5173 | 买家；名下有一单待接的跑腿；有一份待审核的开店申请 |
+| student2 | 松林校区 | http://127.0.0.1:5173 | 验证跨校区数据隔离 |
+| student3 | 湖畔校区 | http://127.0.0.1:5173 | 卖家；已通过审核的跑腿员；湖畔咖啡店长（可进商家工作台） |
+| admin | — | http://127.0.0.1:5174 | 若依管理员：商品审核、活动、对账、跑腿员审核、社区内容审核 |
+| observer | — | http://127.0.0.1:5174 | 只读观察员，验证后台权限 |
+
+本地版的密码在第一次初始化时**随机生成**，每台电脑都不一样，保存在 `.local/<账号>.key`（已被 `.gitignore` 排除），所以仓库里没有、也不该有固定口令。复制密码：
 
 ```powershell
-(Get-Content .local/student1.key -Raw).Trim() | Set-Clipboard   # 复制 student1 的密码
+# PowerShell
+(Get-Content .local/student1.key -Raw).Trim() | Set-Clipboard
 ```
+
+```bat
+:: cmd
+powershell -NoProfile -Command "(Get-Content .local/student1.key -Raw).Trim() | Set-Clipboard"
+```
+
+把 `student1` 换成 `student2`、`student3`、`admin` 或 `observer` 即可，然后在登录框里 Ctrl+V。
 
 **试试扫码登录**：网页或桌面端登录页切到“扫码登录”；手机（或浏览器里的 H5 版）用 student1 登录后进入“我的 → 扫码登录”。微信小程序会打开相机；H5 没有相机，用任意扫码工具读出二维码内容 `starhub:qr:…` 粘贴进去即可。
 
