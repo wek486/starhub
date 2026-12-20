@@ -240,6 +240,8 @@ watch(()=>session.profile?.id, id=>{
   select('')
   if (id) run(reload)
 })
+// Opened directly (e.g. from the web app's link): the session is restored after onShow, with the same profile id.
+watch(()=>session.ready, ready=>{ if (ready && session.profile) run(reload) })
 onPullDownRefresh(async()=>{await run(reload);uni.stopPullDownRefresh()})
 let lastBody='', key=''
 function submit(path:string, body:object, done:()=>void) {

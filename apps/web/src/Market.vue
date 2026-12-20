@@ -60,6 +60,8 @@ type Suggestion = { id: string; title: string }
 type Category = { id: string; name: string }
 
 const PAGE = 20
+// Campus ordering lives in the mobile H5 app; servers that turn it on build the web app with VITE_DINING=1.
+const dining = import.meta.env.VITE_DINING === '1'
 const user = computed(() => profile.value!.id)
 const campus = computed(() => profile.value!.campusName)
 const id = ref(location.hash.slice(1))
@@ -522,6 +524,7 @@ const countText = computed(() => {
           <small>{{ countText }}</small>
         </h1>
         <a href="#coupons">限量领券</a>
+        <a v-if="dining" href="/h5/#/pages/dining/index" data-test="dining-link">校园点单</a>
         <a v-if="staff" href="#merchant">门店核销</a>
         <a v-else href="#merchant">商家入驻</a>
         <a href="#orders/buyer">我的订单</a>

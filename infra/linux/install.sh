@@ -6,9 +6,12 @@
 # back to MySQL), no Nacos, no RuoYi admin. Reuses an existing local MySQL through its root socket and
 # only creates the starhub_* databases and their own accounts. All secrets are generated here and stay
 # in /etc/starhub (mode 600). Public demo students share the password in STARHUB_DEMO_PASSWORD.
+# Campus ordering (docs/19-campus-dining.md) is on with three demo shops unless STARHUB_DINING=false;
+# the web and H5 in the bundle must then be built with VITE_DINING=1 (infra/linux/bundle.sh does).
 set -euo pipefail
 ORIGIN=${1:?usage: install.sh http://your-ip-or-domain}
 DEMO_PASSWORD=${STARHUB_DEMO_PASSWORD:-starhub}
+DINING=${STARHUB_DINING:-true}   # campus ordering; set STARHUB_DINING=false to leave it off
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 APP=/opt/starhub
 ETC=/etc/starhub
@@ -75,7 +78,8 @@ echo "== files"
 id starhub >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin starhub
 install -d -o starhub -g starhub "$DATA" "$DATA/uploads" /var/log/starhub
 install -d "$APP/jars" "$APP/web" "$APP/h5"
-cp "$HERE"/jars/*.jar "$APP/jars/"
+# Rename into place: overwriting a jar a running JVM still reads makes it fail to load classes.
+for j in "$HERE"/jars/*.jar; do n=$(basename "$j"); cp "$j" "$APP/jars/.$n.new" && mv -f "$APP/jars/.$n.new" "$APP/jars/$n"; done
 rm -rf "$APP/web" "$APP/h5" && cp -r "$HERE/web" "$APP/web" && cp -r "$HERE/h5" "$APP/h5"
 JWT=$(secret jwt); INTERNAL=$(secret internal)
 URL='?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=UTC'
@@ -116,6 +120,7 @@ MKT_DB_PASSWORD=$MKTDB
 STARHUB_JWT_KEY=$JWT
 STARHUB_INTERNAL_KEY=$INTERNAL
 STARHUB_MARKETING_ASYNC=true
+STARHUB_DINING_ENABLED=$DINING
 X
 cat > "$ETC/im.env" <<X
 $common
@@ -160,4 +165,10 @@ echo "== demo coupon campaign (renewed daily by cron)"
 install -m 750 "$HERE/linux/demo-campaign.sh" "$APP/demo-campaign.sh"
 "$APP/demo-campaign.sh"
 echo "17 4 * * * root $APP/demo-campaign.sh >> /var/log/starhub/demo-campaign.log 2>&1" > /etc/cron.d/starhub-demo
+if [ "$DINING" = true ]; then
+  echo "== demo campus ordering shops"
+  rm -rf "$APP/demo-dining" && cp -r "$HERE/linux/demo-dining" "$APP/demo-dining"
+  install -m 750 "$HERE/linux/demo-dining.sh" "$APP/demo-dining.sh"
+  "$APP/demo-dining.sh"
+fi
 echo "StarHub is up: $ORIGIN/  (H5: $ORIGIN/h5/)"

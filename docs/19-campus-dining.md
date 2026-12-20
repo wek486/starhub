@@ -27,6 +27,8 @@
 
 ## 灰度开通
 
+> Linux 精简部署：`infra/linux/install.sh` 默认开通点餐（`STARHUB_DINING=false` 可关闭），并用 `infra/linux/demo-dining.sh` 放入湖畔校区三家演示门店（湖畔咖啡、学一食堂、湖畔便利店，店长 student3）。部署包由 `infra/linux/bundle.sh` 以 `VITE_DINING=1` 构建网页和 H5，网页端的「校园点单」会打开 H5 的点单页。下面是在已有环境上手动开通的步骤。
+
 1. 备份营销库、IM 库和若依库。在已执行 marketing、marketing-v08、marketing-v13 的营销库依次执行 infra/marketing-v17.sql、infra/marketing-v18.sql、infra/marketing-v19.sql、infra/marketing-v20.sql、infra/marketing-v21.sql、infra/marketing-v22.sql。在已初始化的 IM 库执行 infra/im-v19.sql。在若依库执行 infra/admin-v13.sql 和 infra/admin-v22.sql 更新菜单。Windows 本地启动脚本已接入，Linux 安装包需要包含新脚本。存量部署仅做增量迁移。
 2. 先升级 Core 跑腿服务，再发布营销、IM 服务和若依前后端。Core 与营销服务需使用同一 STARHUB_INTERNAL_KEY，营销服务应能通过内网 CORE_URL 或服务发现访问 Core。营销服务设置 STARHUB_DINING_ENABLED=true。高德解析可选，仅在营销服务环境配置 AMAP_WEB_SERVICE_KEY，使用 Web 服务类型的 Key。保留现有内部密钥、JWT、数据库、Redis 等配置。给若依运营人员分配对应权限并重新登录。
 3. apps/mobile 构建时设置 VITE_DINING=1 和 VITE_API_BASE 为对外 HTTPS 源站，不带 /api/v1。配置微信 AppID、请求/上传/下载合法域名、位置能力与隐私声明，执行 npm run type-check 和 npm run build:mp-weixin。使用开发者工具打开 dist/build/mp-weixin。H5 可用 npm run build:h5 预览业务流程，定位入口仅针对微信。默认构建隐藏入口。
