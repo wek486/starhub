@@ -16,6 +16,7 @@
         <module>search</module>
         <module>marketing</module>
         <module>im</module>
+        <module>payment</module>
     </modules>
 
     <properties>

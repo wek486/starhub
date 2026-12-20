@@ -7,6 +7,8 @@
 二手交易 · 限量抢券 · 即时聊天 · 跑腿抢单 · 社区与活动签到 · 商家工作台 · 扫码登录 · 若依管理后台
 <br/>Spring Cloud 微服务 + Vue 3 网页 + uni-app 小程序 + Tauri/Rust 桌面端
 
+[微信一键登录、绑定已有账号与桌面扫码配置](docs/23-wechat-login.md) · [统一用户中心（资料、安全、隐私、黑名单、注销）](docs/24-v24-report.md)
+
 [![build](https://github.com/wek486/starhub/actions/workflows/build.yml/badge.svg)](https://github.com/wek486/starhub/actions/workflows/build.yml)
 [![release](https://img.shields.io/github/v/release/wek486/starhub?label=release)](https://github.com/wek486/starhub/releases/latest)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
@@ -219,6 +221,7 @@ git clone https://github.com/wek486/starhub.git
 cd starhub
 $env:STARHUB_STORAGE='local'     # 没有 OSS 凭据时图片存本地 .local/uploads
 ./infra/start.ps1 -Build         # 初始化本地库、生成随机密码、构建并启动全部服务
+# 微信小程序点餐模拟支付及若依支付中心可改用 ./infra/start.ps1 -Build -MockPayment，见 docs/21-wechat-payment.md
 ```
 
 打开 <http://127.0.0.1:5173> 学生端、<http://127.0.0.1:5174> 管理后台。停止：`./infra/stop.ps1`。
@@ -309,6 +312,8 @@ powershell -File infra/test-v13.ps1 -ServerRoot <打包好的副本>/server
 powershell -File infra/test-v14.ps1 -ServerRoot <打包好的副本>/server -DesktopTest
 # 例：V0.15 从空库复现核心流程、请求号追踪、备份还原切换、坏版本自动回滚（需要 RabbitMQ）
 powershell -File infra/test-v15.ps1 -ServerRoot <打包好的副本>/server
+# 例：V0.24 统一用户中心（自带临时 MySQL 与 Redis）
+powershell -File infra/test-v24.ps1 -ServerRoot <打包好的副本>/server
 ```
 
 | 版本 | 内容 | 报告 |
@@ -324,6 +329,7 @@ powershell -File infra/test-v15.ps1 -ServerRoot <打包好的副本>/server
 | V0.13 | 商家工作台：入驻审核、邀请码加店员、权限分级、核销流水、ECharts 日报、店长起草活动 | [报告](docs/14-v13-report.md) |
 | V0.14 | 小程序扫码登录网页和桌面端、设备列表与踢出（长连接断开、重登补齐）、统一通知中心 | [报告](docs/15-v14-report.md) |
 | **V0.15** | **全链路请求号、备份还原、部署与自动回滚、从空库复现核心流程、CI 与自动发布、在线体验版** | [报告](docs/18-v15-report.md) · [架构](docs/16-architecture.md) · [答辩](docs/17-defense.md) |
+| V0.24 | 统一用户中心：资料与个人主页、微信换绑解绑、改密与邮箱找回、登录记录与异常提醒、隐私与黑名单（IM 双向拦截）、7 天冷静期注销、若依用户管理 | [报告](docs/24-v24-report.md) |
 
 压测原始数据（JSON）在 [docs/loadtest](docs/loadtest/)，答辩脚本里有逐项解读。
 

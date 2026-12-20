@@ -125,15 +125,4 @@ public class NoticeCenter {
             default -> {}
         }
     }
-
-    /** New sign-in on the account. Best effort: a sign-in never fails because of its notice. */
-    void signIn(long user, String sid, String device, boolean scanned) {
-        try {
-            add(user, "SECURITY", scanned ? "扫码登录了新设备" : "账号在新设备登录",
-                    cut(device, 40) + (scanned ? " 已通过手机确认登录。" : " 已登录。") + "如果不是你本人，请在“登录设备”里移除它。",
-                    "devices", "login:" + sid);
-        } catch (org.springframework.dao.DataAccessException failed) {
-            log.warn("sign-in notice not written: {}", failed.getClass().getSimpleName());
-        }
-    }
 }

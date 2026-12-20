@@ -1,4 +1,4 @@
-param([switch]$Stop)
+param([switch]$Stop,[switch]$MockPayment)
 $ErrorActionPreference='Stop'
 $state=Join-Path (Split-Path $PSScriptRoot) '.local'
 New-Item -ItemType Directory -Force $state | Out-Null
@@ -44,7 +44,7 @@ try {
     }
     & mysql @client -e 'SELECT 1' | Out-Null
     if ($LASTEXITCODE) {throw 'Cannot connect to the isolated demo database'}
-    foreach ($file in 'schema.sql','seed.sql','v03.sql','v04.sql','v05.sql','trade-demo.sql','v11.sql','errand-demo.sql','v12.sql','community-demo.sql','v14.sql') {
+    foreach ($file in 'schema.sql','seed.sql','v03.sql','v04.sql','v05.sql','trade-demo.sql','v11.sql','errand-demo.sql','v12.sql','community-demo.sql','v14.sql','v16.sql','v23.sql','v24.sql') {
         $sqlPath=(Join-Path $PSScriptRoot $file).Replace('\','/')
         & mysql @client -e "source $sqlPath"
         if ($LASTEXITCODE) {throw "Failed $file"}
@@ -65,6 +65,39 @@ try {
     $sqlPath=(Join-Path $PSScriptRoot 'marketing-v13.sql').Replace('\','/')
     & mysql @client -e "source $sqlPath"
     if ($LASTEXITCODE) {throw 'Failed marketing-v13.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v17.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v17.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v18.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v18.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v19.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v19.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v20.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v20.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v21.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v21.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'marketing-v22.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed marketing-v22.sql'}
+    if ($MockPayment) {
+        $sqlPath=(Join-Path $PSScriptRoot 'payment.sql').Replace('\','/')
+        & mysql @client -e "source $sqlPath"
+        if ($LASTEXITCODE) {throw 'Failed payment.sql'}
+        $payKey=Join-Path $state 'payment-db.key'
+        if (!(Test-Path $payKey)) { [guid]::NewGuid().ToString('N') | Set-Content $payKey -Encoding ascii }
+        $paySecret=(Get-Content $payKey -Raw).Trim()
+        if ($paySecret -notmatch '^[a-f0-9]{32}$') {throw 'Invalid payment key'}
+        @"
+CREATE USER IF NOT EXISTS 'starhub_pay'@'127.0.0.1' IDENTIFIED BY '$paySecret';
+ALTER USER 'starhub_pay'@'127.0.0.1' IDENTIFIED BY '$paySecret';
+GRANT SELECT, INSERT, UPDATE ON starhub_payment.* TO 'starhub_pay'@'127.0.0.1';
+"@ | & mysql @client
+        if ($LASTEXITCODE) {throw 'Payment account setup failed'}
+    }
     $marketingKey=Join-Path $state 'marketing-db.key'
     if (!(Test-Path $marketingKey)) { [guid]::NewGuid().ToString('N') | Set-Content $marketingKey -Encoding ascii }
     $marketingSecret=(Get-Content $marketingKey -Raw).Trim()
@@ -82,6 +115,9 @@ GRANT SELECT, INSERT, UPDATE ON starhub_marketing.* TO 'starhub_mkt'@'127.0.0.1'
     $sqlPath=(Join-Path $PSScriptRoot 'im.sql').Replace('\','/')
     & mysql @client -e "source $sqlPath"
     if ($LASTEXITCODE) {throw 'Failed im.sql'}
+    $sqlPath=(Join-Path $PSScriptRoot 'im-v19.sql').Replace('\','/')
+    & mysql @client -e "source $sqlPath"
+    if ($LASTEXITCODE) {throw 'Failed im-v19.sql'}
     $imKey=Join-Path $state 'im-db.key'
     if (!(Test-Path $imKey)) { [guid]::NewGuid().ToString('N') | Set-Content $imKey -Encoding ascii }
     $imSecret=(Get-Content $imKey -Raw).Trim()

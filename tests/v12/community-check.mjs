@@ -2,6 +2,7 @@
 // 8118, gateway 8086) and the test schema shv12<hex16>. Modes: posts, reports, lostfound, enroll, checkin, limits.
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 const env = process.env
 assert.match(env.DB_USER ?? '', /^shv12[a-f0-9]{16}$/, 'Run through infra/test-v12.ps1')
@@ -252,7 +253,33 @@ async function limits() {
   ok(`10 code guesses -> ${guesses.filter((c) => c === 429).length} x 429; 8 rapid posts -> ${posts.filter((c) => c === 429).length} x 429`)
 }
 
-const modes = { posts, reports, lostfound, checkin, limits }
+async function covers() {
+  console.log('== Event covers: only the uploader may attach a photo; the event campus may read it')
+  const org = await user(300071), classmate = await user(300072), other = await student(2)
+  const upload = async (s) => {
+    const form = new FormData()
+    form.append('file', new Blob([readFileSync('docs/screens/web-market.png')], { type: 'image/png' }), 'cover.png')
+    const r = await fetch(gw + '/api/v1/media', { method: 'POST', headers: { 'X-StarHub-Client': 'web', Authorization: 'Bearer ' + s.token }, body: form })
+    assert.equal(r.status, 200)
+    return (await r.json()).data.id
+  }
+  const read = async (s, id) => (await fetch(gw + '/api/v1/media/' + id, { headers: { 'X-StarHub-Client': 'web', Authorization: 'Bearer ' + s.token } })).status
+  const coverId = await upload(org)
+  assert.equal(await read(classmate, coverId), 404, 'private before it is attached')
+  assert.equal((await newEvent(classmate, { coverId })).status, 400, 'someone else’s photo')
+  assert.equal((await newEvent(org, { coverId: 'f'.repeat(32) })).status, 400, 'unknown photo')
+  const e = await newEvent(org, { coverId })
+  assert.equal(e.status, 201, e.raw)
+  assert.equal(e.data.cover.id, coverId)
+  const seen = await call(gw, `/api/v1/events/${e.data.id}`, { token: classmate.token })
+  assert.equal(seen.data.cover.url, '/api/v1/media/' + coverId)
+  assert.equal(await read(classmate, coverId), 200)
+  assert.equal(await read(other, coverId), 404, 'other campus')
+  assert.equal((await newEvent(org)).data.cover, null, 'cover is optional')
+  ok('own photo only; private until attached; same campus 200, other campus 404; optional')
+}
+
+const modes = { posts, reports, lostfound, checkin, covers, limits }
 const mode = process.argv[2]
 if (!modes[mode]) throw Error('unknown mode ' + mode)
 await modes[mode]()

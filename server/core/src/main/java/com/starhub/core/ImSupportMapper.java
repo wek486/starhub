@@ -17,7 +17,11 @@ public interface ImSupportMapper {
     @Select("""
             SELECT a.user_id AS id, a.username AS name, u.campus_id
             FROM student_account a JOIN app_user u ON u.id = a.user_id
-            WHERE a.user_id = #{id}
+            WHERE a.user_id = #{id} AND a.state = 'ACTIVE'
             """)
     ImSupportController.ImUser user(long id);
+
+    /** V0.24: either user blocked the other. */
+    @Select("SELECT COUNT(*) > 0 FROM user_block WHERE (user_id = #{a} AND blocked_id = #{b}) OR (user_id = #{b} AND blocked_id = #{a})")
+    boolean blocked(@org.apache.ibatis.annotations.Param("a") long a, @org.apache.ibatis.annotations.Param("b") long b);
 }

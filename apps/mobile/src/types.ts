@@ -1,4 +1,5 @@
 export type Errand = {
+  dining?: boolean
   id: string
   requesterId: string
   runnerId: string | null
@@ -49,6 +50,7 @@ export type CampusEvent = {
   myState: string | null
   myCheckedInAt: string | null
   organizer: boolean
+  cover: { id: string; url: string } | null
 }
 
 // V0.14 notification center

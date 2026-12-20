@@ -1,7 +1,8 @@
 <template>
   <div class="login">
     <el-form ref="loginRef" :model="loginForm" :rules="loginRules" class="login-form">
-      <h3 class="title">{{ title }}</h3>
+      <div class="identity"><span aria-hidden="true">✦</span> {{ title }}</div>
+      <h1 class="title">管理员登录</h1>
       <el-form-item prop="username">
         <el-input
           v-model="loginForm.username"
@@ -19,7 +20,7 @@
           type="password"
           size="large"
           auto-complete="off"
-          placeholder="密码"
+          placeholder="密码" show-password
           @keyup.enter="handleLogin"
         >
           <template #prefix><svg-icon icon-class="password" class="el-input__icon input-icon" /></template>
@@ -37,7 +38,7 @@
           <template #prefix><svg-icon icon-class="validCode" class="el-input__icon input-icon" /></template>
         </el-input>
         <div class="login-code">
-          <img :src="codeUrl" @click="getCode" class="login-code-img"/>
+          <button type="button" aria-label="刷新验证码" @click="getCode"><img :src="codeUrl" alt="验证码" class="login-code-img"/></button>
         </div>
       </el-form-item>
       <el-form-item style="width:100%;">
@@ -101,6 +102,7 @@ watch(route, (newRoute) => {
 }, { immediate: true })
 
 function handleLogin() {
+  if (loading.value) return
   proxy.$refs.loginRef.validate(valid => {
     if (valid) {
       loading.value = true
@@ -143,21 +145,28 @@ getCode()
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100%;
-  background-image: url("../assets/images/login-background.jpg");
+  min-height: 100%;
+  padding: 36px 16px 62px;
+  background-position: center;
+  background-image: linear-gradient(110deg, #0c274aab, #102d4e66), url("../assets/images/login-background.jpg");
   background-size: cover;
 }
 .title {
-  margin: 0px auto 30px auto;
-  text-align: center;
-  color: #707070;
+  margin: 20px 0 28px;
+  font-size: 26px;
+  color: var(--el-text-color-primary);
 }
 
 .login-form {
-  border-radius: 6px;
-  background: #ffffff;
-  width: 400px;
-  padding: 25px 25px 5px 25px;
+  border-radius: 20px;
+  background: var(--el-bg-color-overlay);
+  width: min(420px, 100%);
+  padding: clamp(24px, 4vw, 38px);
+  box-shadow: 0 24px 72px #061d3a4d;
+  .el-form-item { margin-bottom: 24px; }
+  .el-form-item:last-child { margin-bottom: 0; }
+  :deep(.el-input__wrapper), .el-button { border-radius: 9px; }
+  .el-button { height: 44px; font-weight: 600; }
   z-index: 1;
   .el-input {
     height: 40px;
@@ -177,7 +186,8 @@ getCode()
   color: #bfbfbf;
 }
 .login-code {
-  width: 33%;
+  width: 37%;
+  button { background: none; border: 0; padding: 0; width: 100%; }
   height: 40px;
   float: right;
   img {
@@ -198,7 +208,7 @@ getCode()
 }
 .login-code-img {
   height: 40px;
-  padding-left: 12px;
+  padding-left: 8px; max-width: 100%;
 }
 
 html.dark .login {
@@ -207,5 +217,12 @@ html.dark .login {
     background: var(--el-bg-color-overlay) !important;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
   }
+}
+.identity { display: flex; align-items: center; gap: 10px; color: var(--el-text-color-regular); font-weight: 600; }
+.identity span { display: grid; place-items: center; width: 34px; height: 34px; color: white; background: #235be5; font-size: 24px; border-radius: 10px; }
+@keyframes arrive { from { opacity: 0; translate: 0 10px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .login-form { animation: arrive .32s ease-out; }
+  .el-button:active { scale: .98; }
 }
 </style>

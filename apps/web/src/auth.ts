@@ -5,6 +5,10 @@ type Profile = {
   username: string
   campusId: number
   campusName: string
+  // V0.24 account center
+  nickname?: string
+  avatar?: string | null
+  deleteAfter?: string | null
 }
 type Grant = { user: Profile; accessToken: string }
 export const profile = ref<Profile>()
@@ -31,14 +35,18 @@ async function exchange(path: string, body?: object) {
     save()
     return
   }
-  if (!response.ok)
+  if (!response.ok) {
+    // V0.24: a disabled account answers 403 with the reason set by the admin.
+    const reason = response.status === 403 ? (await response.json().catch(() => null))?.message : ''
     throw Error(
-      response.status === 401
-        ? '校区、账号或密码不正确'
-        : response.status === 429
-          ? '操作频繁，请稍后再试'
-          : '登录服务暂时不可用',
+      reason ||
+        (response.status === 401
+          ? '校区、账号或密码不正确'
+          : response.status === 429
+            ? '操作频繁，请稍后再试'
+            : '登录服务暂时不可用'),
     )
+  }
   const data: Grant = (await response.json()).data
   save(data)
 }
@@ -100,6 +108,30 @@ export async function qrPoll(ticket: QrTicket) {
   })
   if (result.state === 'CONFIRMED') channel.postMessage('login')
   return result
+}
+
+// V0.24 password recovery: the two calls that work without a session.
+export async function publicPost(path: string, body: object) {
+  const response = await fetch('/api/v1' + path, {
+    method: 'POST',
+    headers: { 'X-StarHub-Client': 'web', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(8000),
+  })
+  const result = await response.json().catch(() => null)
+  if (!response.ok) throw Error(result?.message ?? (response.status === 429 ? '操作频繁，请稍后再试' : '服务暂时不可用'))
+  return result?.data
+}
+
+/** Keeps the header in step after the account center changes the name, avatar or deletion state. */
+export function patchProfile(change: Partial<Profile>) {
+  if (profile.value) profile.value = { ...profile.value, ...change }
+}
+
+/** The server's message for a failed call, for showing to the user. */
+export function failure(e: unknown, fallback = '操作未完成，请稍后重试') {
+  const reason = (e as { reason?: string })?.reason
+  return reason || (e instanceof Error && e.message === '429' ? '操作频繁，请稍后再试' : fallback)
 }
 
 export function refresh() {

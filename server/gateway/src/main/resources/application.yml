@@ -189,6 +189,18 @@ starhub:
         capacity: 3
         rate-per-second: 0.05
       # V0.14 QR sign-in. Codes are 128-bit and single use, so limits only stop ticket and poll floods.
+      - id: wechat-login-ip
+        method: POST
+        path: /api/v1/auth/wechat
+        key: ip
+        capacity: 20
+        rate-per-second: 1
+      - id: wechat-bind-user
+        method: POST
+        path: /api/v1/me/wechat
+        key: user
+        capacity: 5
+        rate-per-second: 0.1
       - id: qr-start-ip
         method: POST
         path: /api/v1/auth/qr
@@ -207,3 +219,16 @@ starhub:
         key: user
         capacity: 10
         rate-per-second: 0.5
+      # V0.24 account center. Core also throttles per account and per email; these stop floods first.
+      - id: password-recovery-ip
+        method: POST
+        path: /api/v1/auth/password/{step}
+        key: ip
+        capacity: 10
+        rate-per-second: 0.1
+      - id: email-code-user
+        method: POST
+        path: /api/v1/me/email/code
+        key: user
+        capacity: 5
+        rate-per-second: 0.05

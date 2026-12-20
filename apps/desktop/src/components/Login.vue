@@ -80,10 +80,15 @@ async function submit() {
 </script>
 <template>
   <main class="login">
-    <form class="login-card" @submit.prevent="submit">
+    <aside class="scene">
       <div class="brand">星集 <b>StarHub</b></div>
-      <h1>登录校园市集</h1>
-      <div class="login-mode" role="tablist">
+      <h2>在校园里，聊点新鲜事。</h2>
+      <p>从一件闲置开始，和同校的朋友打个招呼。</p>
+      <img src="../campus.svg" alt="" />
+    </aside>
+    <form class="login-card" @submit.prevent="submit">
+      <h1>登录星集</h1>
+      <div class="login-mode" :class="{ password: mode==='password' }" role="tablist">
         <button type="button" role="tab" :aria-selected="mode === 'qr'" data-test="mode-qr" @click="pick('qr')">扫码登录</button>
         <button type="button" role="tab" :aria-selected="mode === 'password'" data-test="mode-password"
           @click="pick('password')">账号登录</button>
@@ -96,7 +101,7 @@ async function submit() {
         </div>
         <p class="qr-status" data-test="qr-status" aria-live="polite">
           <template v-if="qrState === 'loading'">正在生成二维码…</template>
-          <template v-else-if="qrState === 'PENDING'">用星集小程序“我的 → 扫码登录电脑”扫一扫</template>
+          <template v-else-if="qrState === 'PENDING'">打开星集小程序，微信一键登录后<br />进入「我的」选择「扫码登录电脑」</template>
           <template v-else-if="qrState === 'SCANNED'">{{ scannedBy }} 已扫码，请在手机上确认</template>
           <template v-else-if="qrState === 'EXPIRED'">二维码已失效，请刷新</template>
           <template v-else-if="qrState === 'REJECTED'">已在手机上取消登录</template>

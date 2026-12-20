@@ -33,6 +33,19 @@ public class CampaignController {
         return marketing.call("GET", "shops", null);
     }
 
+    @GetMapping("/{id}/dining")
+    @PreAuthorize("@ss.hasPermi('starhub:campaign:edit')")
+    public ResponseEntity<byte[]> dining(@PathVariable long id) {
+        return marketing.call("GET", "dining-shops/offers/" + id, null);
+    }
+
+    @PostMapping("/{id}/dining")
+    @PreAuthorize("@ss.hasPermi('starhub:campaign:edit')")
+    @Log(title = "点单满减设置", businessType = BusinessType.UPDATE)
+    public ResponseEntity<byte[]> configureDining(@PathVariable long id, @RequestBody String body) {
+        return marketing.call("POST", "dining-shops/offers/" + id, body);
+    }
+
     @GetMapping("/{id}/diagnostics")
     @PreAuthorize("@ss.hasPermi('starhub:campaign:list')")
     public ResponseEntity<byte[]> diagnostics(@PathVariable long id) {

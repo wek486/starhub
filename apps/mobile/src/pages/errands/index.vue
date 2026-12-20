@@ -68,6 +68,7 @@ const notices = () => uni.navigateTo({ url: '/pages/notices/index?kind=ERRAND' }
 <template>
   <view class="wrap">
     <view v-if="!session.profile" class="card">
+      <image class="guest-icon" src="/static/errands-active.png" />
       <text class="title">同校跑腿</text>
       <text class="muted block">帮取快递、带饭、代买文具，酬金当面结算。</text>
       <button class="btn block" @click="post">登录后使用</button>
@@ -75,8 +76,8 @@ const notices = () => uni.navigateTo({ url: '/pages/notices/index?kind=ERRAND' }
     <template v-else>
       <view class="between head">
         <view>
-          <text class="title">{{ session.profile.campusName }}</text>
-          <text class="muted"> · {{ hall.length }} 单待接</text>
+          <text class="title">跑腿大厅</text>
+          <view class="muted">{{ session.profile.campusName }} · {{ hall.length }} 单待接</view>
         </view>
         <view class="row">
           <text class="bell" data-test="notices" @click="notices">通知<text v-if="unread" class="dot">{{ unread }}</text></text>
@@ -111,7 +112,9 @@ const notices = () => uni.navigateTo({ url: '/pages/notices/index?kind=ERRAND' }
 </template>
 
 <style scoped>
-.head { margin-bottom: 20rpx; }
+.head { margin: 6rpx 0 28rpx; }
+.head .title { font-size: 40rpx; }
+.guest-icon { width: 72rpx; height: 72rpx; display: block; margin-bottom: 20rpx; }
 .block { display: block; margin-top: 16rpx; }
 .mini { height: 60rpx; line-height: 60rpx; font-size: 24rpx; padding: 0 28rpx; margin: 0; }
 .bell { color: #2563eb; font-size: 26rpx; position: relative; padding-right: 8rpx; }
@@ -120,5 +123,5 @@ const notices = () => uni.navigateTo({ url: '/pages/notices/index?kind=ERRAND' }
 .pin { width: 36rpx; height: 36rpx; line-height: 36rpx; text-align: center; border-radius: 8rpx; font-size: 20rpx; color: #fff; }
 .from { background: #2563eb; }
 .to { background: #16a34a; }
-.foot { margin-top: 18rpx; }
+.foot { margin-top: 22rpx; padding-top: 18rpx; border-top: 2rpx solid #edf1f7; }
 </style>

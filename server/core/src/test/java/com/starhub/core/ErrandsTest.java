@@ -14,7 +14,7 @@ class ErrandsTest {
 
     private Errand errand(String state, Long runner, int epoch) {
         return new Errand("7001", "1", "1", runner == null ? null : runner.toString(), "取快递", "菜鸟驿站",
-                "6 号楼", "", 500, state, epoch, 0, now, now, now, "viewer");
+                "6 号楼", "", 500, state, epoch, 0, now, now, now, "viewer",false);
     }
 
     private static int status(Runnable r) {

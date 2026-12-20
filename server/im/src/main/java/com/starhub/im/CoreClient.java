@@ -24,4 +24,12 @@ interface CoreClient {
 
     @GetMapping("/internal/im/users/{id}")
     ApiResponse<CoreUser> user(@RequestHeader("X-Internal-Key") String key, @PathVariable("id") long id);
+
+    record CoreBlocked(boolean blocked) {}
+
+    /** V0.24: either user blocked the other. */
+    @GetMapping("/internal/im/blocks")
+    ApiResponse<CoreBlocked> blocks(@RequestHeader("X-Internal-Key") String key,
+                                    @org.springframework.web.bind.annotation.RequestParam("a") long a,
+                                    @org.springframework.web.bind.annotation.RequestParam("b") long b);
 }

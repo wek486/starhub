@@ -10,3 +10,5 @@ spring:
         group: STARHUB
 # Blank URL: OpenFeign resolves starhub-core through Nacos and Spring Cloud LoadBalancer.
 starhub.core.url: ''
+
+starhub.marketing.url: ''

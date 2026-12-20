@@ -117,7 +117,7 @@ try {
     $grants=New-Object System.Collections.Generic.List[string]
     $grants.Add("GRANT SELECT ON $schema.* TO '$schema'@'127.0.0.1';")
     $grants.Add("GRANT INSERT ON $schema.student_account TO '$schema'@'127.0.0.1';")
-    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','errand-demo','v12','community-demo','v14'){
+    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','errand-demo','v12','community-demo','v14','v16','v23','v24'){
         $sql=(Get-Content "infra/$file.sql" -Raw -Encoding UTF8).Replace('starhub_demo',$schema)
         foreach($line in ($sql -split "`r?`n")){ if($line -match '^GRANT '){ $grants.Add($line.Replace("'starhub'@","'$schema'@")) } }
         Invoke-RootSql ($sql -replace '(?m)^GRANT .*','')

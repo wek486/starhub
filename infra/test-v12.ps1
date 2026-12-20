@@ -79,7 +79,7 @@ try {
     Invoke-RootSql "CREATE USER '$schema'@'127.0.0.1' IDENTIFIED BY '$env:DB_PASSWORD';"
     $account=$true
     Invoke-RootSql "GRANT ALL ON $schema.* TO '$schema'@'127.0.0.1';"
-    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','v12','v12','community-demo','v14'){
+    foreach($file in 'schema','seed','v03','v04','v05','trade-demo','v11','v12','v12','community-demo','v14','v16','v16','v23','v24'){
         $sql=(Get-Content "infra/$file.sql" -Raw -Encoding UTF8).Replace('starhub_demo',$schema) -replace '(?m)^GRANT .*',''
         Invoke-RootSql $sql
     }
@@ -108,6 +108,8 @@ INSERT INTO $schema.student_account(user_id,username,password_hash) SELECT id,CO
     $summary.Add('lost and found: resolve, archive, permissions')
     Invoke-Check checkin
     $summary.Add('events: 200 people for 50 places, cancel frees one place, idempotent check-in, window, roster')
+    Invoke-Check covers
+    $summary.Add('event covers: own upload only, readable on the event campus, 404 elsewhere')
     Invoke-Check limits
     $summary.Add('limits: check-in code guessing and post flooding get 429')
 

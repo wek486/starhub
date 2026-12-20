@@ -72,10 +72,27 @@ function grant(username: string, device: string) {
   db.session = username
   const u = USERS[username]
   list('devices').forEach((d) => (d.current = false))
-  list('devices').push({ sid: next(), name: device, loginTime: Date.now(), current: true })
-  notify(u.id, 'SECURITY', device.includes('扫码') ? '扫码登录了新设备' : '账号在新设备登录', device + ' 已登录。如果不是你本人，请在“登录设备”里移除它。', 'devices')
+  const method = device.includes('扫码') ? 'QR' : 'PASSWORD'
+  list('devices').push({ sid: next(), name: device, loginTime: Date.now(), current: true, method, network: '本机' })
+  logins().unshift({ id: next(), user: u.id, method, device, network: '本机', success: true, reason: '', risk: 'NEW_DEVICE', at: now() })
+  notify(u.id, 'SECURITY', method === 'QR' ? '扫码登录了新设备' : '账号在新设备登录', device + ' 已登录。如果不是你本人，请在“账号与安全”里移除它。', 'security')
   return { user: u, accessToken: 'demo-' + username }
 }
+// V0.24 account center. Older saved demo states lack these keys, so they are created on first use.
+const logins = () => ((db.logins ??= []) as Json[])
+const profiles = () => ((db.profiles ??= {}) as Record<string, Json>)
+const blocks = () => ((db.blocks ??= []) as Json[])
+function profileOf(id: string) {
+  return (profiles()[id] ??= { nickname: id === '3' ? '湖畔小卖部' : '', bio: id === '3' ? '常驻湖畔校区，耳机相机都能面交试用。' : '', gender: 'UNKNOWN', avatar: null,
+    privacy: { profileVisibility: 'CAMPUS', showListings: true, showGender: false, loginAlertEmail: true } })
+}
+function accountOf(u: User) {
+  const p = profileOf(u.id)
+  return { id: u.id, username: u.username, usernameEditable: false, campusId: u.campusId, campusName: u.campusName, nickname: p.nickname, bio: p.bio,
+    gender: p.gender, avatar: p.avatar, passwordSet: true, wechat: { configured: false, bound: false, boundAt: null }, email: null,
+    privacy: p.privacy, deleteAfter: null, mailConfigured: false }
+}
+const nameOf = (id: string) => { const u = Object.values(USERS).find((x) => x.id === id)!; return (profileOf(id).nickname as string) || u.username }
 function order(o: Json) {
   const l = listing(o.listingId as string)!
   return { ...o, title: l.title, description: l.description, priceCent: l.priceCent, images: [] }
@@ -116,6 +133,8 @@ async function route(method: string, url: URL, body: Json): Promise<Reply> {
   }
   if (p === '/auth/refresh') return db.session ? ok({ user: me(), accessToken: 'demo-' + db.session }) : fail(401, '未登录')
   if (p === '/auth/logout') { db.session = null; return ok(null) }
+  if (p === '/auth/password/forgot') return ok(null)
+  if (p === '/auth/password/reset') return fail(400, '验证码不正确或已过期')
   if (p === '/auth/qr' && method === 'POST') {
     const code = crypto.randomUUID().replaceAll('-', '')
     qr[code] = Date.now()
@@ -140,6 +159,45 @@ async function route(method: string, url: URL, body: Json): Promise<Reply> {
     db.devices = list('devices').filter((d) => d.sid !== p.split('/')[3])
     return ok(null)
   }
+  if (p === '/me/sessions/revoke-others') {
+    const ended = list('devices').filter((d) => !d.current).length
+    db.devices = list('devices').filter((d) => d.current)
+    return ok({ ended })
+  }
+  // --- V0.24 account center
+  if (p === '/me/account') return ok(accountOf(user))
+  if (p === '/me/profile' && method === 'PUT') {
+    const nickname = String(body.nickname ?? '').trim(), bio = String(body.bio ?? '').trim()
+    if ([...nickname].length > 20 || [...bio].length > 120) return fail(400, '昵称最多 20 字，简介最多 120 字')
+    Object.assign(profileOf(u), { nickname, bio, gender: body.gender ?? 'UNKNOWN', avatar: null })
+    return ok(accountOf(user))
+  }
+  if (p === '/me/privacy' && method === 'PUT') {
+    profileOf(u).privacy = { ...(profileOf(u).privacy as Json), ...body }
+    return ok(accountOf(user))
+  }
+  if (p === '/me/logins') return ok({ items: logins().filter((e) => e.user === u), nextBefore: null })
+  if (p === '/me/deletion' && method === 'GET') return ok({ blockers: ['在线体验版不支持注销账号'] })
+  if (p === '/me/blocks') return ok(blocks().filter((b) => b.user === u).map((b) => ({ userId: b.blocked, name: nameOf(b.blocked as string), avatar: null, blockedAt: b.at })))
+  if (/^\/me\/blocks\/\d+$/.test(p)) {
+    const other = p.split('/')[3]
+    if (other === u) return fail(400, '不能拉黑自己')
+    db.blocks = blocks().filter((b) => !(b.user === u && b.blocked === other))
+    if (method === 'PUT') blocks().push({ user: u, blocked: other, at: now() })
+    return ok(blocks().filter((b) => b.user === u).map((b) => ({ userId: b.blocked, name: nameOf(b.blocked as string), avatar: null, blockedAt: b.at })))
+  }
+  if (/^\/users\/\d+$/.test(p)) {
+    const id = p.split('/')[2], owner = Object.values(USERS).find((x) => x.id === id)
+    if (!owner || blocks().some((b) => b.user === id && b.blocked === u)) return fail(404, '主页不存在')
+    const pr = profileOf(id), privacy = pr.privacy as Json, self = id === u
+    const limited = !self && privacy.profileVisibility === 'PRIVATE'
+    return ok({ id, username: owner.username, nickname: pr.nickname, bio: limited ? '' : pr.bio, gender: self || privacy.showGender ? pr.gender : 'UNKNOWN',
+      avatar: pr.avatar, campusName: owner.campusName, self, blockedByMe: blocks().some((b) => b.user === u && b.blocked === id), limited,
+      listings: limited || !privacy.showListings ? [] : list<Listing>('listings').filter((l) => l.sellerId === id && l.status === 'ON_SALE')
+        .map((l) => ({ id: l.id, title: l.title, priceCent: l.priceCent, image: null })) })
+  }
+  if (p.startsWith('/me/password') || p.startsWith('/me/email') || p.startsWith('/me/wechat') || p.startsWith('/me/deletion'))
+    return fail(400, '在线体验版不支持这项操作，请在本地版体验')
   // --- market
   if (p === '/categories') return ok(CATEGORIES)
   if (p === '/search/release') return ok(null)

@@ -8,6 +8,7 @@
     "build:h5": "uni build",
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:mp-weixin": "uni build -p mp-weixin",
+    "postbuild:mp-weixin": "node scripts/configure-wechat.mjs",
     "type-check": "vue-tsc --noEmit"
   },
   "dependencies": {

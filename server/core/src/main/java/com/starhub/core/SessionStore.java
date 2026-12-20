@@ -30,7 +30,8 @@ public class SessionStore {
     }
 
     record Tokens(StudentSession session, String access, String refresh) {}
-    record Device(String sid, String name, long loginTime, boolean current) {}
+    /** V0.24: method (PASSWORD / WECHAT / QR) and a masked network prefix; empty for sessions opened before V0.24. */
+    record Device(String sid, String name, long loginTime, boolean current, String method, String network) {}
 
     private String index(long user) {return PREFIX+"user:"+user;}
     private String session(String sid) {return PREFIX+"sid:"+sid;}
@@ -57,19 +58,22 @@ public class SessionStore {
         if (attempts != null && attempts > 60) throw new ResponseStatusException(TOO_MANY_REQUESTS,"请稍后再试");
     }
 
-    Tokens open(long user, String device) {
+    Tokens open(long user, String device) { return open(user, device, "", ""); }
+
+    Tokens open(long user, String device, String method, String network) {
         String sid = UUID.randomUUID().toString();
         String refresh = sid+"."+secret();
         long now = System.currentTimeMillis();
         redis.execute(new DefaultRedisScript<>("""
-                redis.call('HSET',KEYS[1],'uid',ARGV[1],'digest',ARGV[2],'device',ARGV[3],'time',ARGV[4])
+                redis.call('HSET',KEYS[1],'uid',ARGV[1],'digest',ARGV[2],'device',ARGV[3],'time',ARGV[4],'method',ARGV[8],'net',ARGV[9])
                 redis.call('EXPIRE',KEYS[1],ARGV[5])
                 redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',ARGV[7])
                 redis.call('ZADD',KEYS[2],ARGV[4],ARGV[6])
                 redis.call('EXPIRE',KEYS[2],ARGV[5])
                 return 1
                 """,Long.class),List.of(session(sid),index(user)),Long.toString(user),hash(refresh),
-                device,Long.toString(now),Long.toString(LIFETIME.toSeconds()),sid,Long.toString(now-LIFETIME.toMillis()));
+                device,Long.toString(now),Long.toString(LIFETIME.toSeconds()),sid,Long.toString(now-LIFETIME.toMillis()),
+                method==null?"":method,network==null?"":network);
         return issue(new StudentSession(user,sid),refresh);
     }
 
@@ -128,7 +132,8 @@ public class SessionStore {
         for (String sid : redis.opsForZSet().reverseRange(index(caller.userId()),0,-1)) {
             Map<Object,Object> values = redis.opsForHash().entries(session(sid));
             if (Long.toString(caller.userId()).equals(values.get("uid"))) {
-                result.add(new Device(sid,(String)values.get("device"),Long.parseLong((String)values.get("time")),sid.equals(caller.sid())));
+                result.add(new Device(sid,(String)values.get("device"),Long.parseLong((String)values.get("time")),sid.equals(caller.sid()),
+                        (String)values.getOrDefault("method",""),(String)values.getOrDefault("net","")));
             }
         }
         return result;
@@ -140,5 +145,19 @@ public class SessionStore {
             throw new ResponseStatusException(NOT_FOUND,"设备不存在");
         redis.delete(session(sid));
         redis.opsForZSet().remove(index(caller.userId()),sid);
+    }
+
+    /** V0.24: signs the account out everywhere except keep (null = everywhere). Returns how many sessions ended. */
+    int revokeAll(long user, String keep) {
+        int ended = 0;
+        var sids = redis.opsForZSet().range(index(user),0,-1);
+        if (sids == null) return 0;
+        for (String sid : sids) {
+            if (sid.equals(keep)) continue;
+            if (Long.toString(user).equals(redis.opsForHash().get(session(sid),"uid"))) ended++;
+            redis.delete(session(sid));
+            redis.opsForZSet().remove(index(user),sid);
+        }
+        return ended;
     }
 }

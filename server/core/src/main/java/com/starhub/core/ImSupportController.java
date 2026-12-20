@@ -38,4 +38,12 @@ public class ImSupportController {
         if (user == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "用户不存在");
         return ApiResponse.ok(user, requestId);
     }
+
+    public record Blocked(boolean blocked) {}
+
+    /** V0.24: IM refuses new conversations and messages between users when either blocked the other. */
+    @GetMapping("/blocks")
+    public ApiResponse<Blocked> blocks(@RequestParam long a, @RequestParam long b, @RequestAttribute String requestId) {
+        return ApiResponse.ok(new Blocked(mapper.blocked(a, b)), requestId);
+    }
 }

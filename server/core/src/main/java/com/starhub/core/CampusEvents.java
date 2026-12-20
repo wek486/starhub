@@ -28,12 +28,13 @@ public class CampusEvents {
         this.db = db;
     }
 
-    public record NewEvent(String title, String place, String detail, Instant startsAt, Instant endsAt, Integer capacity) {}
+    public record NewEvent(String title, String place, String detail, Instant startsAt, Instant endsAt, Integer capacity,
+                           String coverId) {}
     public record CheckIn(String code) {}
     public record Event(String id, String campusId, String organizerId, String organizerName, String title,
                        String place, String detail, Instant startsAt, Instant endsAt, int capacity, int enrolled,
                        int checkedIn, String state, String checkinCode, String myState, Instant myCheckedInAt,
-                       boolean organizer) {}
+                       boolean organizer, Listing.Image cover) {}
     public record Attendee(String userId, String username, String state, Instant checkedInAt) {}
     record Snapshot(String state, int capacity, int enrolled, Instant startsAt, Instant endsAt, String code,
                     long organizer, String mine, Instant checkedInAt) {}
@@ -52,11 +53,13 @@ public class CampusEvents {
 
     private static Event map(ResultSet rs, long viewer) throws SQLException {
         boolean organizer = rs.getLong("organizer_id") == viewer;
+        String cover = rs.getString("cover_id");
         return new Event(rs.getString("id"), rs.getString("campus_id"), rs.getString("organizer_id"),
                 rs.getString("username"), rs.getString("title"), rs.getString("place"), rs.getString("detail"),
                 time(rs, "starts_at"), time(rs, "ends_at"), rs.getInt("capacity"), rs.getInt("enrolled"),
                 rs.getInt("checked_in"), rs.getString("state"), organizer ? rs.getString("checkin_code") : null,
-                rs.getString("my_state"), time(rs, "my_checked_in_at"), organizer);
+                rs.getString("my_state"), time(rs, "my_checked_in_at"), organizer,
+                cover == null ? null : Listing.Image.of(cover));
     }
 
     private Instant now() {
@@ -82,13 +85,17 @@ public class CampusEvents {
             throw new ResponseStatusException(BAD_REQUEST, "开始时间至少在 1 分钟之后");
         if (form.capacity() < 1 || form.capacity() > 2000)
             throw new ResponseStatusException(BAD_REQUEST, "人数上限应为 1～2000");
+        String cover = form.coverId() == null || form.coverId().isBlank() ? null : form.coverId();
+        if (cover != null && db.queryForObject("SELECT COUNT(*) FROM media_object WHERE id=? AND owner_id=?",
+                Integer.class, cover, user) == 0)
+            throw new ResponseStatusException(BAD_REQUEST, "封面图片不存在，请重新上传");
         long id = ThreadLocalRandom.current().nextLong(1_000_000, 9_000_000_000_000_000L);
         String code = String.format("%06d", ThreadLocalRandom.current().nextInt(1_000_000));
         db.update("""
             INSERT IGNORE INTO campus_event(id,campus_id,organizer_id,title,place,detail,starts_at,ends_at,capacity,
-                                            state,checkin_code,request_id,created_at,updated_at)
-            SELECT ?,campus_id,id,?,?,?,?,?,?,'OPEN',?,?,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3) FROM app_user WHERE id=?
-            """, id, title, place, detail, utc(form.startsAt()), utc(form.endsAt()), form.capacity(), code, requestKey, user);
+                                            state,checkin_code,cover_id,request_id,created_at,updated_at)
+            SELECT ?,campus_id,id,?,?,?,?,?,?,'OPEN',?,?,?,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3) FROM app_user WHERE id=?
+            """, id, title, place, detail, utc(form.startsAt()), utc(form.endsAt()), form.capacity(), code, cover, requestKey, user);
         Event event = db.query(SELECT + " WHERE e.organizer_id=? AND e.request_id=?", (rs, n) -> map(rs, user),
                 user, user, requestKey).getFirst();
         if (!event.title().equals(title)) throw new ResponseStatusException(CONFLICT, "同一请求编号不能用于不同活动");

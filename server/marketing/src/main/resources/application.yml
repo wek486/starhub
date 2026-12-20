@@ -2,6 +2,8 @@ server:
   port: 8130
   address: 127.0.0.1
 spring:
+  servlet.multipart.max-file-size: 5MB
+  servlet.multipart.max-request-size: 6MB
   application.name: starhub-marketing
   cloud:
     nacos.discovery.enabled: false

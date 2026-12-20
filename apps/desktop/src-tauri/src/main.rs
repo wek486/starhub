@@ -142,7 +142,8 @@ impl App {
                 req = req
                     .header(
                         "Content-Type",
-                        if method == "PUT" {
+                        // File parts are raw bytes; V0.24 account calls send JSON with PUT too.
+                        if method == "PUT" && path.starts_with("/im/") {
                             "application/octet-stream"
                         } else {
                             "application/json"
@@ -264,6 +265,27 @@ async fn logout(s: State<'_, App>) -> R<()> {
     }
     Ok(())
 }
+/// The page may only reach chat and, since V0.24, its own account center: profile, privacy, password,
+/// devices, sign-in history and the block list. Anything else (orders, admin, deletion) is refused.
+fn allowed(method: &str, path: &str) -> bool {
+    if path.contains("..") || path.contains(['%', '\\', '#']) {
+        return false;
+    }
+    let route = path.split_once('?').map_or(path, |(r, _)| r);
+    let id_after = |prefix: &str| {
+        route.strip_prefix(prefix).is_some_and(|id| {
+            !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        })
+    };
+    let chat = path.starts_with("/conversations") || path == "/im/unread";
+    match method {
+        "GET" => chat || matches!(route, "/me/account" | "/me/sessions" | "/me/logins" | "/me/blocks"),
+        "POST" => chat || matches!(route, "/me/password" | "/me/sessions/revoke-others"),
+        "PUT" => matches!(route, "/me/profile" | "/me/privacy") || id_after("/me/blocks/"),
+        "DELETE" => id_after("/me/sessions/") || id_after("/me/blocks/"),
+        _ => false,
+    }
+}
 #[tauri::command]
 async fn api(
     s: State<'_, App>,
@@ -272,11 +294,7 @@ async fn api(
     method: String,
     body: Option<Value>,
 ) -> R<Value> {
-    if !(path.starts_with("/conversations") || path == "/im/unread")
-        || path.contains("..")
-        || path.contains(['%', '\\', '#'])
-        || !matches!(method.as_str(), "GET" | "POST")
-    {
+    if !allowed(&method, &path) {
         return Err("不支持的请求".into());
     }
     data(
@@ -397,4 +415,21 @@ fn dpapi_roundtrip() {
         protect(&protect(b"example", true).unwrap(), false).unwrap(),
         b"example"
     );
+}
+#[test]
+fn api_allowlist() {
+    assert!(allowed("GET", "/conversations?limit=20"));
+    assert!(allowed("POST", "/im/unread"));
+    assert!(allowed("GET", "/me/logins?limit=10&before=42"));
+    assert!(allowed("PUT", "/me/profile"));
+    assert!(allowed("PUT", "/me/blocks/12"));
+    assert!(allowed("DELETE", "/me/sessions/aZ_9-x"));
+    assert!(allowed("POST", "/me/sessions/revoke-others"));
+    assert!(!allowed("DELETE", "/me/sessions/"));
+    assert!(!allowed("DELETE", "/me/blocks/1/2"));
+    assert!(!allowed("POST", "/me/deletion"));
+    assert!(!allowed("GET", "/orders"));
+    assert!(!allowed("PUT", "/me/blocks/%2e%2e"));
+    assert!(!allowed("GET", "/conversations/../internal/admin/users"));
+    assert!(!allowed("PATCH", "/me/profile"));
 }

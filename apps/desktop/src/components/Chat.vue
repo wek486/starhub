@@ -80,6 +80,7 @@ function readIfSeen() {
   if (document.hasFocus() && nearBottom()) markRead(props.id)
 }
 
+const arriving = ref(0)
 async function open() {
   loading.value = true
   error.value = ''
@@ -103,6 +104,7 @@ watch(
     if (loading.value || last <= before) return
     const stick = nearBottom()
     const incoming = (t.value?.items ?? []).slice(-(last - before)).filter((m) => m.senderId !== im.me)
+    if (stick && incoming.length) arriving.value = incoming[incoming.length - 1].seq
     await nextTick()
     if (stick) {
       toBottom()
@@ -231,7 +233,7 @@ onUnmounted(() => {
             </div>
             <template v-for="r in rows" :key="r.key">
               <div v-if="r.kind === 'time'" class="chat-time">{{ r.text }}</div>
-              <div v-else-if="r.kind === 'msg'" class="bubble-row" :class="{ mine: r.mine }" :data-seq="r.m.seq">
+              <div v-else-if="r.kind === 'msg'" class="bubble-row" :class="{ mine: r.mine, arriving: r.m.seq === arriving }" :data-seq="r.m.seq">
                 <div v-if="r.m.type === 'LISTING_CARD' && r.m.card" class="bubble card">
                   <span
                     class="card-thumb"
@@ -296,17 +298,17 @@ onUnmounted(() => {
               :disabled="!conv?.listing.available || !conv?.canSend"
               @click="card"
             >
-              商品
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>
             </button>
             <button type="button" class="tool" title="发送文件" aria-label="发送文件" :disabled="!conv?.canSend" @click="attach">
-              文件
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11-9 9a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8"/></svg>
             </button>
             <label class="field">
               <textarea
                 ref="input"
                 v-model="draft"
                 rows="1"
-                placeholder="输入消息，Enter 发送，拖拽文件到此发送"
+                placeholder="输入消息…"
                 title="Enter 发送，Shift+Enter 换行"
                 aria-label="输入消息"
                 @keydown="key"

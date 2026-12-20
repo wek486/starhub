@@ -70,19 +70,18 @@ ok('computer shows a QR code; the phone scans it and sees “电脑 · Edge · �
 await phone.locator('[data-test=qr-approve]').click()
 await phone.locator('[data-test=qr-result]', { hasText: '已确认登录' }).waitFor()
 await computer.getByRole('heading', { name: /校园市集/ }).waitFor({ timeout: 15000 })
-assert.equal(await computer.getByRole('button', { name: '登录设备' }).innerText(), 'v14u500500')
+assert.equal(await computer.getByRole('link', { name: '个人中心' }).innerText(), 'v14u500500') // V0.24: header opens 个人中心
 await computer.locator('[data-test=notice-badge]').waitFor({ timeout: 10000 })
 await computer.locator('[data-test=notice-link]').click()
 const row = computer.locator('[data-test=notice-row][data-kind=SECURITY]', { hasText: '扫码登录了新设备' })
 await row.waitFor()
 await shot(computer, 'v14-03-web-notices')
 await row.locator('button').click()
-await computer.getByRole('heading', { name: '登录设备' }).waitFor()
-const devices = computer.locator('dialog .device')
+await computer.getByRole('heading', { name: '登录设备' }).waitFor() // V0.24: #account/security
+const devices = computer.locator('[data-test=device]')
 await devices.filter({ hasText: '电脑 · Edge · 扫码' }).waitFor()
 assert.ok(await devices.count() >= 2, 'phone and computer listed')
 await shot(computer, 'v14-04-web-devices', false)
-await computer.getByRole('button', { name: '关闭' }).click()
 ok('phone confirms; the computer enters the market, the bell shows the security notice, which opens 登录设备')
 
 // 3. An unused code expires on screen and can be refreshed.
@@ -106,8 +105,9 @@ ok(`an unused code turns into 已失效 after ${TTL} s; refresh gives a new one;
 
 // 4. The phone lists devices and removes the computer; the computer falls back to the login page.
 await phone.goto(h5 + '#/pages/me/index')
+await phone.locator('[data-test=me-unread]').waitFor({ timeout: 15000 })
+await phone.goto(h5 + '#/pages/account/security') // V0.24: devices moved to 账号与安全
 await phone.locator('[data-test=device]').first().waitFor({ timeout: 15000 })
-assert.ok(await phone.locator('[data-test=me-unread]').count(), 'unread badge on 通知')
 const target = phone.locator('[data-test=device]', { hasText: '电脑 · Edge · 扫码' })
 await target.waitFor()
 await toastGone(phone)

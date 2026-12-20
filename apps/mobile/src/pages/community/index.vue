@@ -4,6 +4,7 @@ import { onShow, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import { api, session } from '../../api'
 import { ago, when, KIND, toast } from '../../format'
 import type { Topic, CampusEvent } from '../../types'
+import EventCover from '../../components/EventCover.vue'
 
 const tabs = [
   { key: '', text: '全部' },
@@ -58,6 +59,7 @@ const go = (url: string) => uni.navigateTo({ url: session.profile ? url : '/page
 <template>
   <view class="wrap">
     <view v-if="!session.profile" class="card">
+      <image class="guest-icon" src="/static/community-active.png" />
       <text class="title">校园社区</text>
       <text class="muted block">发帖聊天、失物招领、报名校园活动。</text>
       <button class="btn block" @click="go('/pages/login/index')">登录后使用</button>
@@ -89,6 +91,7 @@ const go = (url: string) => uni.navigateTo({ url: session.profile ? url : '/page
 
       <template v-else>
         <view v-for="e in events" :key="e.id" class="card" data-test="event" @click="go('/pages/event/index?id=' + e.id)">
+          <EventCover v-if="e.cover" :id="e.cover.id" class="cover" />
           <view class="between">
             <text class="title small">{{ e.title }}</text>
             <text v-if="e.myState === 'ENROLLED'" class="tag green">已报名</text>
@@ -106,9 +109,16 @@ const go = (url: string) => uni.navigateTo({ url: session.profile ? url : '/page
 
 <style scoped>
 .head { margin-bottom: 20rpx; }
-.tabs { display: flex; gap: 28rpx; }
-.tab { color: #6b7280; padding-bottom: 6rpx; }
-.tab.on { color: #111827; font-weight: 600; border-bottom: 4rpx solid #2563eb; }
+.cover { display: block; margin: -28rpx -28rpx 20rpx; }
+.guest-icon { width: 72rpx; height: 72rpx; display: block; margin-bottom: 20rpx; }
+.tabs { display: flex; flex-wrap: wrap; gap: 14rpx; flex: 1; }
+.tab { color: #53647b; padding: 12rpx 6rpx; }
+.tab { position: relative; transition: color .18s; }
+.tab::after { content: ''; position: absolute; height: 5rpx; background: #235be5; border-radius: 5rpx; bottom: 0; left: 6rpx; right: 6rpx; transform: scaleX(0); transition: transform .24s cubic-bezier(.16,1,.3,1); }
+.tab.on { color: #174ecb; font-weight: 700; }
+.tab.on::after { transform: scaleX(1); }
+.fill { transition: width .32s ease-out; }
+@media (prefers-reduced-motion: reduce) { .tab, .tab::after, .fill { transition: none; } }
 .mini { height: 60rpx; line-height: 60rpx; font-size: 24rpx; padding: 0 28rpx; margin: 0; }
 .small { font-size: 29rpx; }
 .grow { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

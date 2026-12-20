@@ -84,6 +84,8 @@ public interface PublishingMapper {
               SELECT 1 FROM listing_image i JOIN listing l ON l.id=i.listing_id
               JOIN app_user u ON u.campus_id=l.campus_id
               WHERE i.object_key=m.id AND l.status='ON_SALE' AND u.id=#{user})
+              OR EXISTS (SELECT 1 FROM campus_event e JOIN app_user u ON u.campus_id=e.campus_id
+                WHERE e.cover_id=m.id AND u.id=#{user})
               OR EXISTS (SELECT 1 FROM trade_order o
                 WHERE o.buyer_id=#{user} AND JSON_CONTAINS(o.snapshot,JSON_OBJECT('id',m.id),'$.images')))
             """)

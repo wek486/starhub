@@ -2,8 +2,8 @@
 // V0.14: confirm a desktop or web sign-in by scanning its QR code. The mini program uses the camera
 // (uni.scanCode); the H5 build, which has no scanner, accepts the code pasted instead.
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
-import { api, session } from '../../api'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { api, session, restore } from '../../api'
 import { toast } from '../../format'
 
 const BROWSER = process.env.UNI_PLATFORM === 'h5'
@@ -12,6 +12,10 @@ const typed = ref('')
 const device = ref('')
 const step = ref<'scan' | 'confirm' | 'done' | 'declined'>('scan')
 const busy = ref(false)
+const remaining = ref(0)
+let timer: ReturnType<typeof setInterval> | undefined
+function stopClock() { clearInterval(timer) }
+onUnload(stopClock)
 
 function parse(raw: string) {
   const m = /^(?:starhub:qr:)?([0-9a-f]{32})$/.exec(raw.trim().toLowerCase())
@@ -19,14 +23,27 @@ function parse(raw: string) {
 }
 
 async function claim(raw: string) {
+  if (busy.value || !session.profile) return
   const c = parse(raw)
   if (!c) return toast('这不是星集的登录二维码')
   busy.value = true
   try {
-    const r = await api<{ device: string }>('/auth/qr/scan', { body: { code: c } })
+    const r = await api<{ device: string; expiresAt: string }>('/auth/qr/scan', { body: { code: c } })
     code.value = c
     device.value = r.device
     step.value = 'confirm'
+    const expiry = Date.parse(r.expiresAt)
+    stopClock()
+    const tick = () => {
+      remaining.value = Math.max(0, Math.ceil((expiry - Date.now()) / 1000))
+      if (remaining.value === 0 && !busy.value) {
+        stopClock()
+        step.value = 'scan'
+        toast('二维码已过期，请刷新后重新扫描')
+      }
+    }
+    tick()
+    timer = setInterval(tick, 1000)
   } catch (e) {
     toast((e as Error).message)
   } finally {
@@ -44,7 +61,9 @@ function scan() {
 }
 
 async function decide(approve: boolean) {
+  if (busy.value || step.value !== 'confirm') return
   busy.value = true
+  stopClock()
   try {
     await api('/auth/qr/confirm', { body: { code: code.value, approve } })
     step.value = approve ? 'done' : 'declined'
@@ -56,8 +75,9 @@ async function decide(approve: boolean) {
   }
 }
 
-onLoad((q) => {
-  if (!session.profile) uni.redirectTo({ url: '/pages/login/index' })
+onLoad(async (q) => {
+  await restore()
+  if (!session.profile) uni.redirectTo({ url: '/pages/login/index?next=qr' })
   else if (q?.c) claim(q.c as string)
 })
 </script>
@@ -76,7 +96,9 @@ onLoad((q) => {
     <view v-else-if="step === 'confirm'" class="card center">
       <text class="title">确认登录</text>
       <text class="block device" data-test="qr-device">{{ device }}</text>
-      <text class="muted block">将以 {{ session.profile?.username }} 的身份登录。如果不是你本人操作，请点“取消”。</text>
+      <text class="muted block">{{ session.profile?.campusName }} · {{ session.profile?.username }}</text>
+      <text class="block">仅确认本人正在使用的电脑，切勿替他人扫码。</text>
+      <text v-if="remaining" class="muted block">二维码剩余 {{ remaining }} 秒</text>
       <button class="btn block" :disabled="busy" data-test="qr-approve" @click="decide(true)">确认登录</button>
       <button class="btn ghost block" :disabled="busy" data-test="qr-decline" @click="decide(false)">取消</button>
     </view>

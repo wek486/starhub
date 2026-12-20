@@ -27,6 +27,7 @@ class MarketingContextTest {
     private static final String JWT = "context-test-jwt-key-0123456789abcdef";
     private static final String INTERNAL = "context-test-internal-key-0123456789ab";
     private TestDb t;
+    private com.sun.net.httpserver.HttpServer profiles;
     private TestRedis r;
     private ConfigurableApplicationContext app;
     private String base;
@@ -39,6 +40,17 @@ class MarketingContextTest {
         String exe = TestRedis.executable();
         assumeTrue(exe != null, "redis-server not on PATH");
         t = new TestDb();
+        DiningTest.migrate(t);
+        profiles = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        profiles.createContext("/api/v1/me", exchange -> {
+            byte[] body = """
+                {"code":200,"message":"OK","data":{"id":"11","username":"test","campusId":1,"campusName":"test"},"requestId":"test"}
+                """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type","application/json");
+            exchange.sendResponseHeaders(200,body.length);
+            try (var stream=exchange.getResponseBody()) { stream.write(body); }
+        });
+        profiles.start();
         r = new TestRedis(exe);
         Instant now = Instant.now();
         t.campaign(9300, 1, 10, 9, now.minusSeconds(60), now.plusSeconds(3600), now.plusSeconds(86400));
@@ -55,7 +67,8 @@ class MarketingContextTest {
                 "--spring.rabbitmq.port=1", "--starhub.marketing.async.enabled=false",
                 "--starhub.marketing.lifecycle.enabled=false", "--starhub.marketing.reconcile.enabled=false",
                 "--starhub.marketing.worker.enabled=false", "--starhub.marketing.relay.enabled=false",
-                "--starhub.core.url=http://127.0.0.1:9", "--STARHUB_JWT_KEY=" + JWT, "--STARHUB_INTERNAL_KEY=" + INTERNAL);
+                "--starhub.dining.enabled=true", "--starhub.core.url=http://127.0.0.1:"+profiles.getAddress().getPort(),
+                "--STARHUB_JWT_KEY=" + JWT, "--STARHUB_INTERNAL_KEY=" + INTERNAL);
         var env = app.getEnvironment();
         assertEquals(t.url(), env.getProperty("spring.datasource.url"), "must run on the test database only");
         assertEquals(Integer.toString(redisPort), env.getProperty("spring.data.redis.port"));
@@ -65,6 +78,7 @@ class MarketingContextTest {
 
     @AfterAll
     void shutdown() throws Exception {
+        if (profiles != null) profiles.stop(0);
         if (app != null) app.close();
         if (r != null) r.close();
         if (t != null) t.close();
@@ -81,6 +95,44 @@ class MarketingContextTest {
     }
 
     private record Reply(int status, JsonNode body, HttpHeaders headers) {}
+
+    @Test
+    void diningOverHttp() throws Exception {
+        String path="/api/v1/marketing/dining", student=token(11);
+        assertEquals(401,send("GET",path,null,null,Map.of()).status());
+        t.db.update("INSERT INTO shop_member(shop_id,user_id,role,created_at,updated_at) VALUES(1,11,'MANAGER',UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))");
+        var multipart=new java.io.ByteArrayOutputStream();
+        var fields=Map.of("shop","1","title","meal","kind","FOOD","stock","2","cents","1200","pickup","gate","delivery","true");
+        for (var f:fields.entrySet()) multipart.write(("--test\r\nContent-Disposition: form-data; name=\""+
+                f.getKey()+"\"\r\n\r\n"+f.getValue()+"\r\n").getBytes());
+        multipart.write("--test\r\nContent-Disposition: form-data; name=\"file\"; filename=\"meal.png\"\r\nContent-Type: image/png\r\n\r\n".getBytes());
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(80,60,1),"png",multipart);
+        multipart.write("\r\n--test--\r\n".getBytes());
+        var post=HttpRequest.newBuilder(URI.create(base+path+"/items"))
+                .header("X-StarHub-Client","web")
+                .header("Authorization","Bearer "+student).header("Idempotency-Key","upload-123")
+                .header("Content-Type","multipart/form-data; boundary=test")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(multipart.toByteArray())).build();
+        var uploaded=http.send(post,HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,uploaded.statusCode(),uploaded.body());
+        assertEquals(200,http.send(post,HttpResponse.BodyHandlers.ofString()).statusCode());
+        t.db.update("UPDATE shop_member SET state='DISABLED' WHERE user_id=11");
+        var enabled=send("POST","/internal/marketing/dining-shops/1/true",null,"{}",
+                Map.of("X-Internal-Key",INTERNAL,"X-Operator-Id","1"));
+        assertEquals(200,enabled.status(),enabled.body().toString());
+        var home=send("GET",path,student,null,Map.of());
+        assertEquals(200,home.status(),home.body().toString());
+        assertEquals(1,home.body().path("data").path("items").size());
+        var image=http.send(HttpRequest.newBuilder(URI.create(base+path+"/items/1/photo"))
+                .header("Authorization","Bearer "+student).build(),HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200,image.statusCode());
+        assertEquals(80,javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(image.body())).getWidth());
+        var response=send("POST",path+"/orders?user=3&campus=2",student,"""
+                {"shop":"1","items":{"1":1},"destination":"","voucher":null,"expected":1200}
+                """,Map.of("Idempotency-Key","request-123"));
+        assertEquals(200,response.status(),response.body().toString());
+        assertEquals(11,t.count("SELECT buyer FROM dining_order"));
+    }
 
     private Reply send(String method, String path, String token, String body, Map<String, String> headers) throws Exception {
         var b = HttpRequest.newBuilder(URI.create(base + path)).method(method,

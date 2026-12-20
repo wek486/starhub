@@ -10,6 +10,8 @@
     "router": { "mode": "hash", "base": "./" }
   },
   "mp-weixin": {
+    "permission": { "scope.userLocation": { "desc": "用于附近门店排序和配送员主动开启的前台位置共享" } },
+    "requiredPrivateInfos": ["getLocation","startLocationUpdate","onLocationChange"],
     "appid": "",
     "setting": { "urlCheck": false, "es6": true, "minified": true },
     "usingComponents": true

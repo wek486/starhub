@@ -12,6 +12,24 @@ const failure = ref('')
 const editing = ref(null)
 const form = ref({})
 const report = ref(null)
+const dining = ref(null)
+async function editDining(campaign) {
+  const { data } = await request.get(base + '/' + campaign.id + '/dining')
+  dining.value = { campaign, minimum: data.minimum / 100, discount: data.discount / 100 }
+}
+async function saveDining() {
+  const { campaign, minimum, discount } = dining.value
+  if (!Number.isFinite(minimum) || !Number.isFinite(discount) || discount > minimum)
+    return ElMessage.warning('请填写门槛和减免金额，减免不能超过门槛')
+  saving.value = true
+  try {
+    await request.post(base + '/' + campaign.id + '/dining', {
+      minimum: Math.round(minimum * 100), discount: Math.round(discount * 100)
+    })
+    dining.value = null
+    ElMessage.success(discount ? '已保存点单满减' : '已关闭点单抵扣')
+  } finally { saving.value = false }
+}
 // V0.8: resume and rebuild first show the server's read-only preflight, then need a reason.
 const recovery = ref(null)
 const checkNames = {
@@ -190,9 +208,21 @@ onMounted(load)
             <el-button v-if="row.campaign.pausedReason" link type="danger" v-hasPermi="['starhub:campaign:warmup']" :disabled="saving" @click="command(row,'rebuild')">安全恢复</el-button>
           </template>
           <el-button link @click="diagnose(row)">诊断</el-button>
+          <el-button link type="primary" v-hasPermi="['starhub:campaign:edit']" @click="editDining(row.campaign)">点单满减</el-button>
         </template>
       </el-table-column>
     </el-table>
+    <el-dialog :model-value="!!dining" title="点单满减" width="min(480px,94vw)" @close="dining = null">
+      <template v-if="dining">
+        <p>{{ dining.campaign.shopName }} · {{ dining.campaign.title }}</p>
+        <el-form label-width="110px">
+          <el-form-item label="满（元）"><el-input-number v-model="dining.minimum" :min="0" :max="100000" :precision="2" /></el-form-item>
+          <el-form-item label="减（元）"><el-input-number v-model="dining.discount" :min="0" :max="100000" :precision="2" /></el-form-item>
+        </el-form>
+        <p>减免填 0 可关闭点单抵扣。变更适用于后续下单，已下单金额保持不变。</p>
+      </template>
+      <template #footer><el-button type="primary" :loading="saving" @click="saveDining">保存</el-button></template>
+    </el-dialog>
 
     <el-dialog :model-value="!!editing" :title="editing === 'new' ? '新建活动草稿' : '编辑活动草稿'" width="min(620px, 94vw)" :close-on-click-modal="false" @close="editing = null">
       <el-form label-width="96px" @submit.prevent>

@@ -12,7 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  */
 @SpringBootApplication
 @EnableScheduling
-@EnableFeignClients(clients = CoreClient.class)
+@EnableFeignClients(clients = {CoreClient.class,OrderDirectory.class})
 public class ImApplication {
     public static void main(String[] args) {
         SpringApplication.run(ImApplication.class, args);

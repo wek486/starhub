@@ -5,7 +5,6 @@ import { ArrowLeft, Bell, CheckCheck } from 'lucide-vue-next'
 import { api } from './auth'
 import { notices, refreshUnread, type Notice, type NoticePage, type Unread } from './notices'
 
-const emit = defineEmits(['devices'])
 const KINDS = [
   ['ALL', '全部'],
   ['ORDER', '交易'],
@@ -69,7 +68,8 @@ async function open(n: Notice) {
     }).catch(() => notices.unread)
     items.value = items.value.map((x) => (x.id === n.id ? { ...x, read: true } : x))
   }
-  if (n.link === 'devices') emit('devices')
+  // V0.24: sign-in and security notices open the account center.
+  if (n.link === 'devices' || n.link === 'security') location.hash = 'account/security'
   else if (target(n)) location.hash = target(n)
 }
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, defineAsyncComponent } from 'vue'
-import { Star, ArrowRight, Monitor, X, LogOut } from 'lucide-vue-next'
+import { Star, ArrowRight } from 'lucide-vue-next'
 import Market from './Market.vue'
 import Art from './Art.vue'
-import { api, login, logout, refresh, profile } from './auth'
+import { login, refresh, profile, publicPost } from './auth'
+import { passwordProblem } from './account'
 // V0.14: the QR panel (and its encoder) loads only when someone opens the QR tab.
 const QrLogin = defineAsyncComponent(() => import('./QrLogin.vue'))
 // Online demo build (VITE_DEMO=1, GitHub Pages): an in-browser stand-in answers the API.
@@ -12,17 +13,19 @@ async function resetDemo() {
   ;(await import('./demo/server')).resetDemo()
 }
 
-type Device = { sid: string; name: string; loginTime: number; current: boolean }
 const ready = ref(false),
   busy = ref(false),
-  message = ref(''),
-  warning = ref('')
+  message = ref('')
 const username = ref(''),
   password = ref(''),
   campus = ref(1)
-const devices = ref<Device[]>([])
-const mode = ref<'password' | 'qr'>('password')
-const dialog = ref<HTMLDialogElement>()
+const mode = ref<'password' | 'qr' | 'forgot'>('password')
+// V0.24 password recovery with the verified email; the server answers the same for any pair.
+const email = ref(''),
+  code = ref(''),
+  newPassword = ref(''),
+  codeSent = ref(false),
+  hint = ref('')
 onMounted(async () => {
   try {
     await refresh()
@@ -33,6 +36,8 @@ onMounted(async () => {
   }
 })
 async function enter() {
+  if (mode.value === 'forgot') return forgot()
+  if (busy.value || mode.value !== 'password') return
   busy.value = true
   message.value = ''
   try {
@@ -47,21 +52,29 @@ async function enter() {
     busy.value = false
   }
 }
-async function manage(sid?: string) {
-  warning.value = ''
-  busy.value = true
+async function forgot() {
+  if (busy.value) return
+  message.value = hint.value = ''
+  const name = username.value.trim()
   try {
-    if (!sid) {
-      devices.value = []
-      dialog.value?.showModal()
-    } else if (sid === 'logout') {
-      await logout()
-      dialog.value?.close()
+    busy.value = true
+    if (!codeSent.value) {
+      if (!name || !email.value.trim()) throw Error('请填写账号和已绑定的邮箱')
+      await publicPost('/auth/password/forgot', { username: name, email: email.value.trim() })
+      codeSent.value = true
+      hint.value = '如果账号与邮箱匹配，验证码已发送，10 分钟内有效。'
       return
-    } else await api('/me/sessions/' + sid, { method: 'DELETE' })
-    devices.value = await api<Device[]>('/me/sessions')
-  } catch {
-    warning.value = '操作未完成，请关闭后重试'
+    }
+    if (!/^\d{6}$/.test(code.value)) throw Error('请输入 6 位验证码')
+    const problem = passwordProblem(newPassword.value, name)
+    if (problem) throw Error(problem)
+    await publicPost('/auth/password/reset', { username: name, email: email.value.trim(), code: code.value, password: newPassword.value })
+    mode.value = 'password'
+    codeSent.value = false
+    code.value = newPassword.value = ''
+    hint.value = '密码已重置，所有设备已退出，请用新密码登录。'
+  } catch (e) {
+    message.value = e instanceof TypeError ? '无法连接服务，请稍后重试' : (e as Error).message
   } finally {
     busy.value = false
   }
@@ -70,27 +83,10 @@ async function manage(sid?: string) {
 <template>
   <main v-if="!ready" class="wrap"><section>正在恢复登录…</section></main>
   <template v-else-if="profile">
-    <Market :key="profile.id" @devices="manage()" />
-    <dialog ref="dialog" aria-labelledby="device-title">
-      <button class="close" aria-label="关闭" @click="dialog?.close()">
-        <X />
-      </button>
-      <h2 id="device-title">登录设备</h2>
-      <p>{{ profile.username }} · {{ profile.campusName }}</p>
-      <div class="device" v-for="d in devices" :key="d.sid">
-        <Monitor :size="21" />
-        <div>
-          {{ d.name
-          }}<small>{{ new Date(d.loginTime).toLocaleString('zh-CN') }}</small>
-        </div>
-        <small v-if="d.current">当前设备</small>
-        <button v-else :disabled="busy" @click="manage(d.sid)">移除</button>
-      </div>
-      <p v-if="warning" role="alert">{{ warning }}</p>
-      <button class="leave" :disabled="busy" @click="manage('logout')">
-        <LogOut :size="17" />退出当前设备
-      </button>
-    </dialog>
+    <p v-if="profile.deleteAfter" class="deletion-bar" role="status">
+      账号将于 {{ new Date(profile.deleteAfter).toLocaleString('zh-CN') }} 注销，<a href="#account/security">撤销注销</a>
+    </p>
+    <Market :key="profile.id" />
   </template>
   <main v-else class="login">
     <aside aria-hidden="true">
@@ -102,10 +98,25 @@ async function manage(sid?: string) {
       <div class="login-mode" role="tablist">
         <button type="button" role="tab" :aria-selected="mode === 'password'" data-test="mode-password"
           @click="mode = 'password'">账号登录</button>
-        <button type="button" role="tab" :aria-selected="mode === 'qr'" data-test="mode-qr"
-          @click="mode = 'qr'">扫码登录</button>
+        <button type="button" role="tab" :aria-selected="mode === 'qr'" :disabled="busy" data-test="mode-qr"
+          @click="mode = 'qr'">小程序扫码登录</button>
       </div>
       <QrLogin v-if="mode === 'qr'" />
+      <template v-else-if="mode === 'forgot'">
+        <h2 class="forgot-title">找回密码</h2>
+        <label>学生账号<input v-model="username" autocomplete="username" maxlength="64" placeholder="请输入账号" data-test="forgot-username" /></label>
+        <label>已绑定的邮箱<input v-model="email" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" :disabled="codeSent" data-test="forgot-email" /></label>
+        <template v-if="codeSent">
+          <label>验证码<input v-model="code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" data-test="forgot-code" /></label>
+          <label>新密码<input v-model="newPassword" type="password" autocomplete="new-password" maxlength="64" placeholder="8～64 位，字母、数字、符号至少两种" data-test="forgot-password" /></label>
+        </template>
+        <p v-if="message" role="alert">{{ message }}</p>
+        <small v-if="hint" class="forgot-hint" role="status">{{ hint }}</small>
+        <button type="submit" class="primary" :disabled="busy" data-test="forgot-submit">
+          {{ codeSent ? '重置密码' : '发送验证码' }}<ArrowRight :size="18" />
+        </button>
+        <small>没有绑定邮箱？请在小程序用微信登录后，在“账号与安全”中设置密码。<a href="#" @click.prevent="mode = 'password'; message = ''">返回登录</a></small>
+      </template>
       <template v-else>
       <label
         >所在校区<select v-model="campus">
@@ -131,11 +142,12 @@ async function manage(sid?: string) {
           maxlength="72"
       /></label>
       <p v-if="message" role="alert">{{ message }}</p>
+      <small v-if="hint" class="forgot-hint" role="status">{{ hint }}</small>
       <button type="submit" class="primary" :disabled="busy">
         {{ busy ? '登录中…' : '登录' }}<ArrowRight :size="18" />
       </button>
       <small v-if="demo" class="demo-hint" data-test="demo-hint">在线体验版：账号 <b>student1</b>，密码 <b>starhub</b>，湖畔校区。<br />数据只存在你的浏览器里，<a href="#" @click.prevent="resetDemo">一键重置</a>。</small>
-      <small v-else>请使用校区对应的学生账号登录。</small>
+      <small v-else>请使用校区对应的学生账号登录。<a href="#" data-test="forgot-link" @click.prevent="mode = 'forgot'; message = ''; hint = ''">忘记密码？</a></small>
       </template>
     </form>
   </main>

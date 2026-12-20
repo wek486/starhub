@@ -51,7 +51,8 @@ onMounted(load)
 
 <template>
   <main class="app-container">
-    <h2>商家入驻审核</h2>
+    <h2>学生开店管理</h2>
+    <p>审核通过后，申请人获得店长权限。请在商家管理中单独开通点单。</p>
     <p class="hint">通过后立即开通门店，申请人成为店长，可以在网页端“商家工作台”邀请店员、查看核销流水和报表、起草活动。活动仍需在“限量活动”里预热后才会上线。</p>
     <div class="filters">
       <el-radio-group v-model="state" :disabled="loading" @change="load">

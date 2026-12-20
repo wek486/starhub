@@ -7,6 +7,22 @@
       }
     },
     {
+      "path": "pages/dining/index",
+      "style": { "navigationBarTitleText": "校园点单", "enablePullDownRefresh": true }
+    },
+    {
+      "path": "pages/dining/reviews",
+      "style": { "navigationBarTitleText": "用餐与购物评价" }
+    },
+    {
+      "path": "pages/dining/chat",
+      "style": { "navigationBarTitleText": "订单沟通" }
+    },
+    { "path": "pages/dining/income", "style": { "navigationBarTitleText": "配送收入中心", "enablePullDownRefresh": true } },
+    { "path": "pages/dining/report", "style": { "navigationBarTitleText": "经营统计", "enablePullDownRefresh": true } },
+    { "path": "pages/dining/refund", "style": { "navigationBarTitleText": "退款售后", "enablePullDownRefresh": true } },
+    { "path": "pages/dining/cases", "style": { "navigationBarTitleText": "售后记录", "enablePullDownRefresh": true } },
+    {
       "path": "pages/errands/index",
       "style": {
         "navigationBarTitleText": "跑腿大厅",
@@ -91,33 +107,46 @@
       "style": {
         "navigationBarTitleText": "扫码登录"
       }
-    }
+    },
+    { "path": "pages/account/profile", "style": { "navigationBarTitleText": "编辑资料" } },
+    { "path": "pages/account/security", "style": { "navigationBarTitleText": "账号与安全", "enablePullDownRefresh": true } },
+    { "path": "pages/account/privacy", "style": { "navigationBarTitleText": "隐私与黑名单" } },
+    { "path": "pages/account/forgot", "style": { "navigationBarTitleText": "找回密码" } },
+    { "path": "pages/user/index", "style": { "navigationBarTitleText": "个人主页" } }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarBackgroundColor": "#F6F8FC",
-    "backgroundColor": "#F6F8FC"
+    "navigationBarBackgroundColor": "#F4F7FB",
+    "backgroundColor": "#F4F7FB"
   },
   "tabBar": {
-    "color": "#6B7280",
-    "selectedColor": "#2563EB",
+    "color": "#586982",
+    "selectedColor": "#235BE5",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/market/index",
+        "iconPath": "static/market.png",
+        "selectedIconPath": "static/market-active.png",
         "text": "市集"
       },
       {
         "pagePath": "pages/errands/index",
+        "iconPath": "static/errands.png",
+        "selectedIconPath": "static/errands-active.png",
         "text": "跑腿"
       },
       {
         "pagePath": "pages/community/index",
+        "iconPath": "static/community.png",
+        "selectedIconPath": "static/community-active.png",
         "text": "社区"
       },
       {
         "pagePath": "pages/me/index",
+        "iconPath": "static/me.png",
+        "selectedIconPath": "static/me-active.png",
         "text": "我的"
       }
     ]

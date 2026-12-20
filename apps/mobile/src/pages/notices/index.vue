@@ -64,7 +64,7 @@ async function open(n: AppNotice) {
   const [type, a] = n.link.split(':')
   if (type === 'errand') uni.navigateTo({ url: '/pages/errand/index?id=' + a })
   else if (type === 'post') uni.navigateTo({ url: '/pages/topic/index?id=' + a })
-  else if (type === 'devices') uni.switchTab({ url: '/pages/me/index' })
+  else if (type === 'devices' || type === 'security') uni.navigateTo({ url: '/pages/account/security' })
   else if (type === 'order') toast('订单详情请在网页端“我的订单”查看')
 }
 </script>

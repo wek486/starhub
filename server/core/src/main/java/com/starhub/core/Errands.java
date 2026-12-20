@@ -38,8 +38,9 @@ public class Errands {
     private final long openSeconds, pickupSeconds, deliverSeconds, confirmSeconds;
 
     private final NoticeCenter notices;
+    private final DeliveryCodes codes;
 
-    public Errands(JdbcTemplate db, ObjectMapper json, NoticeCenter notices,
+    public Errands(JdbcTemplate db, ObjectMapper json, NoticeCenter notices,DeliveryCodes codes,
                    @Value("${starhub.errand.open-seconds:7200}") long openSeconds,
                    @Value("${starhub.errand.pickup-seconds:900}") long pickupSeconds,
                    @Value("${starhub.errand.deliver-seconds:3600}") long deliverSeconds,
@@ -47,6 +48,7 @@ public class Errands {
         this.db = db;
         this.json = json;
         this.notices = notices;
+        this.codes = codes;
         this.openSeconds = openSeconds;
         this.pickupSeconds = pickupSeconds;
         this.deliverSeconds = deliverSeconds;
@@ -54,12 +56,13 @@ public class Errands {
     }
 
     public record Post(String title, String pickup, String dropoff, String note, int rewardCent) {}
-    public record Command(Integer epoch, String reason) {}
+    public record Command(Integer epoch, String reason, String code) {}
     public record Apply(String intro) {}
     public record Review(Boolean approve, String reason) {}
     public record Errand(String id, String campusId, String requesterId, String runnerId, String title,
                          String pickup, String dropoff, String note, int rewardCent, String state, int epoch,
-                         int reassigned, Instant deadlineAt, Instant createdAt, Instant updatedAt, String role) {}
+                         int reassigned, Instant deadlineAt, Instant createdAt, Instant updatedAt, String role,
+                         boolean dining) {}
     public record Runner(String userId, String campusId, String intro, String state, String reviewReason,
                          Instant updatedAt, String username) {}
     public record Notice(long id, String errandId, String state, String message, String title,
@@ -89,7 +92,8 @@ public class Errands {
         return new Errand(rs.getString("id"), rs.getString("campus_id"), requester, runner,
                 rs.getString("title"), rs.getString("pickup"), rs.getString("dropoff"), note,
                 rs.getInt("reward_cent"), rs.getString("state"), rs.getInt("epoch"), rs.getInt("reassigned"),
-                time(rs, "deadline_at"), time(rs, "created_at"), time(rs, "updated_at"), role);
+                time(rs, "deadline_at"), time(rs, "created_at"), time(rs, "updated_at"), role,
+                rs.getString("request_id").startsWith("dining:"));
     }
 
     private static String text(String value, String label, int min, int max) {
@@ -127,8 +131,26 @@ public class Errands {
 
     @Transactional
     public Errand post(long user, String key, Post form, String trace) {
+        if (key!=null && key.startsWith("dining:")) throw new ResponseStatusException(BAD_REQUEST,"保留的请求编号");
+        return create(user,key,form,trace);
+    }
+
+    public record Dispatch(String orderId, int attempt, long buyer, long campus, String pickup,
+                           String destination, int rewardCent) {}
+
+    @Transactional
+    public String dispatch(Dispatch d,String trace) {
+        if (d.orderId()==null || !d.orderId().matches("[a-f0-9]{64}") || d.attempt()<1 || campusOf(d.buyer())!=d.campus())
+            throw new ResponseStatusException(BAD_REQUEST,"配送订单或校区无效");
+        String key="dining:"+d.orderId()+":"+d.attempt();
+        String note="送至："+text(d.destination(),"交接点",1,100)+"，配送酬金由商家在取货时支付";
+        var post=new Post("校园配送 · 尾号 "+d.orderId().substring(58),d.pickup(),"校内交接点（接单后可见）",note,d.rewardCent());
+        return create(d.buyer(),key,post,trace).id();
+    }
+
+    private Errand create(long user, String key, Post form, String trace) {
         if (form == null) throw new ResponseStatusException(BAD_REQUEST, "请填写跑腿内容");
-        String title = text(form.title(), "标题", 2, 60), pickup = text(form.pickup(), "取件地点", 2, 80);
+        String title = text(form.title(), "标题", 2, 60), pickup = text(form.pickup(), "取件地点", key!=null && key.startsWith("dining:")?1:2, 80);
         String dropoff = text(form.dropoff(), "送达地点", 2, 80), note = text(form.note(), "备注", 0, 300);
         if (form.rewardCent() < 100 || form.rewardCent() > 20000)
             throw new ResponseStatusException(BAD_REQUEST, "酬金应为 1～200 元");
@@ -264,6 +286,7 @@ public class Errands {
                 throw conflict();
             }
             case "cancel" -> {
+                if (e.dining()) throw new ResponseStatusException(CONFLICT,"已备好的配送单不能单独取消");
                 if (!requester) throw new ResponseStatusException(FORBIDDEN, "只有发布者可以取消");
                 if ("OPEN".equals(e.state()) || "ACCEPTED".equals(e.state()))
                     return new Step("CANCELLED", false, false, 0);
@@ -298,7 +321,7 @@ public class Errands {
 
     @Transactional
     public Errand act(long user, long id, String action, String key, Command body, String trace) {
-        Command c = body == null ? new Command(0, "") : body;
+        Command c = body == null ? new Command(0, "",null) : body;
         int epoch = c.epoch() == null ? 0 : c.epoch();
         String reason = c.reason() == null ? "" : c.reason().strip();
         if (reason.length() > 200) throw new ResponseStatusException(BAD_REQUEST, "原因最多 200 字");
@@ -319,6 +342,8 @@ public class Errands {
             }
             Errand e = lock(user, id);
             Step step = decide(e, user, action, epoch, due(e), qualified);
+            if (e.dining() && ("pickup".equals(action) || "deliver".equals(action)))
+                codes.verify(e,action,c.code());
             apply(e, step, "grab".equals(action) ? user : null, user, reason, trace);
             return detail(user, id);
         });
@@ -394,9 +419,10 @@ public class Errands {
         switch (state) {
             case "ACCEPTED" -> notice(t, req, id, state, "跑腿员已接单，请留意取件进度");
             case "PICKED_UP" -> notice(t, req, id, state, "跑腿员已取件，正在送达途中");
-            case "DELIVERED" -> notice(t, req, id, state, "跑腿员已送达，请确认完成并当面结算酬金");
+            case "DELIVERED" -> notice(t, req, id, state, before.dining()?"餐品或商品已送达，请确认收货":"跑腿员已送达，请确认完成并当面结算酬金");
             case "COMPLETED" -> {
-                notice(t, run, id, state, operator == null ? "超过确认期限，已自动完成" : "发布者已确认完成，记得当面结算酬金");
+                notice(t, run, id, state, operator == null ? "超过确认期限，已自动完成" :
+                        before.dining() ? "顾客已确认收货" : "发布者已确认完成，记得当面结算酬金");
                 if (operator == null) notice(t, req, id, state, "超过确认期限，已自动完成");
             }
             case "CANCELLED" -> notice(t, run, id, state, "发布者已取消这单跑腿");

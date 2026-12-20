@@ -65,9 +65,9 @@ rabbitmqctl -q set_permissions -p starhub starhub '.*' '.*' '.*'
 echo "== mysql (starhub_* only)"
 APPDB=$(secret app-db); MKTDB=$(secret marketing-db); IMDB=$(secret im-db)
 mysql -e "CREATE USER IF NOT EXISTS 'starhub'@'127.0.0.1' IDENTIFIED BY '$APPDB'; ALTER USER 'starhub'@'127.0.0.1' IDENTIFIED BY '$APPDB'; GRANT SELECT ON starhub_demo.* TO 'starhub'@'127.0.0.1';"
-for f in schema seed v03 v04 v05 trade-demo v11 errand-demo v12 community-demo v14; do mysql < "$HERE/sql/$f.sql"; done
+for f in schema seed v03 v04 v05 trade-demo v11 errand-demo v12 community-demo v14 v16 v23 v24; do mysql < "$HERE/sql/$f.sql"; done
 mysql -e "GRANT INSERT ON starhub_demo.student_account TO 'starhub'@'127.0.0.1';"
-for f in marketing marketing-v08 marketing-v13 im; do mysql < "$HERE/sql/$f.sql"; done
+for f in marketing marketing-v08 marketing-v13 marketing-v17 marketing-v18 marketing-v19 marketing-v20 marketing-v21 marketing-v22 im im-v19; do mysql < "$HERE/sql/$f.sql"; done
 mysql -e "CREATE USER IF NOT EXISTS 'starhub_mkt'@'127.0.0.1' IDENTIFIED BY '$MKTDB'; ALTER USER 'starhub_mkt'@'127.0.0.1' IDENTIFIED BY '$MKTDB'; GRANT SELECT, INSERT, UPDATE ON starhub_marketing.* TO 'starhub_mkt'@'127.0.0.1';
 CREATE USER IF NOT EXISTS 'starhub_im'@'127.0.0.1' IDENTIFIED BY '$IMDB'; ALTER USER 'starhub_im'@'127.0.0.1' IDENTIFIED BY '$IMDB'; GRANT SELECT, INSERT, UPDATE ON starhub_im.* TO 'starhub_im'@'127.0.0.1';"
 

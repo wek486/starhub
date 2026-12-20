@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { money } from '../im/format'
 import type { Conversation } from '../im/types'
+import { cover } from '../cover'
 
 defineProps<{ conv: Conversation }>()
 const emit = defineEmits<{ send: [] }>()
@@ -11,8 +12,8 @@ const emit = defineEmits<{ send: [] }>()
     <div class="product-card">
       <div
         class="product-image"
-        :style="conv.listing.image ? { backgroundImage: 'url(' + conv.listing.image + ')' } : {}"
-      ></div>
+        :style="cover(conv.listing)"
+      >{{ cover(conv.listing) ? '' : '暂无商品图片' }}</div>
       <p class="product-title">{{ conv.listing.title }}</p>
       <p class="product-price">¥ {{ money(conv.listing.priceCent) }}</p>
       <p class="product-status" :class="{ gone: !conv.listing.available }">

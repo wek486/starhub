@@ -1,7 +1,7 @@
 param([switch]$StudentOnly)
 $state=Join-Path (Split-Path $PSScriptRoot) '.local'
 if (!$StudentOnly -and (Test-Path "$PSScriptRoot/admin-stop.ps1")) { & "$PSScriptRoot/admin-stop.ps1" }
-foreach ($name in 'web','gateway','im','marketing','core','replica','search') {
+foreach ($name in 'web','gateway','im','marketing','payment','core','replica','search') {
     $file=Join-Path $state "$name.pid"
     if (Test-Path $file) {
         $number,$stamp=(Get-Content $file).Split(' ')

@@ -65,3 +65,5 @@ starhub.im:
     fail-after-insert: false
 # V0.15: every line carries the request ID (gateway-issued, kept across services and queues).
 logging.pattern.level: "%5p [%X{requestId:-}]"
+
+starhub.marketing.url: ${MARKETING_URL:http://127.0.0.1:8130}

@@ -1,0 +1,18 @@
+.accounts { max-width:680px; margin:auto; color:#172844; }
+.ledger { background:#1644ac; color:white; }
+.major { font-size:54rpx; line-height:1.4; font-weight:700; font-variant-numeric:tabular-nums; margin:6rpx 0 20rpx; }
+.detail { font-size:25rpx; color:#52627a; margin:12rpx 0; line-height:1.65; }
+.ledger .detail { color:#deebff; }
+.numeric { font-variant-numeric:tabular-nums; font-weight:600; }
+.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22rpx; }
+.metrics .numeric { font-size:32rpx; overflow-wrap:anywhere; }
+.record { padding:22rpx 0; border-bottom:1px solid #e7edf7; overflow-wrap:anywhere; }
+.record:last-child { border:0; padding-bottom:0; }
+.filters { display:flex; gap:12rpx; margin:0 0 22rpx; }
+.filter { margin:0; flex:1; color:#455876; background:white; line-height:76rpx; font-size:27rpx; padding:0; }
+.filter.active { color:#fff; background:#235be5; }
+.btn { margin-top:18rpx; }
+.empty { color:#52627a; }
+.status { color:#9a4e00; font-weight:600; font-size:25rpx; }
+.success { color:#087551; }
+.error { padding:20rpx 0; }

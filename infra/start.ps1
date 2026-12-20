@@ -1,10 +1,10 @@
-param([switch]$Build,[switch]$StudentOnly,[switch]$Nacos,[switch]$Replica)
+param([switch]$Build,[switch]$StudentOnly,[switch]$Nacos,[switch]$Replica,[switch]$MockPayment)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $state=Join-Path $root '.local'
 $previous=@{}
 if($Replica -and !$Nacos){throw 'Use -Replica with -Nacos'}
-foreach($name in 'STARHUB_NACOS_PASSWORD','STARHUB_NACOS_USERNAME','STARHUB_NACOS_ADDR','STARHUB_SEARCH_URL','CORE_URI'){
+foreach($name in 'STARHUB_WECHAT_APP_SECRET','PAY_DB_PASSWORD','PAY_DB_URL','PAYMENT_KEY','STARHUB_DINING_ENABLED','STARHUB_PAYMENT_MOCK','STARHUB_NACOS_PASSWORD','STARHUB_NACOS_USERNAME','STARHUB_NACOS_ADDR','STARHUB_SEARCH_URL','CORE_URI'){
     $previous[$name]=[Environment]::GetEnvironmentVariable($name)
 }
 $ossNames='OSS_ACCESS_KEY_ID','OSS_ACCESS_KEY_SECRET','ALIBABA_CLOUD_ACCESS_KEY_ID','ALIBABA_CLOUD_ACCESS_KEY_SECRET'
@@ -17,16 +17,18 @@ foreach ($name in 'DB_USER','DB_PASSWORD','DB_URL','SPRING_PROFILES_ACTIVE','ADM
 }
 Push-Location $root
 try {
+    $env:STARHUB_WECHAT_APP_SECRET=$null
     if (Get-NetTCPConnection -LocalPort 8100,8080,5173,8120,8130,8140 -State Listen -ErrorAction SilentlyContinue) {throw 'Check ports 8100/8080/5173/8120/8130/8140'}
     if (!$StudentOnly -and (Get-NetTCPConnection -LocalPort 8200,5174 -State Listen -ErrorAction SilentlyContinue)) {throw 'Check ports 8200/5174'}
-    if ($Build -or !(Test-Path server/search/target/search-1.0-SNAPSHOT.jar) -or !(Test-Path server/core/target/core-1.0-SNAPSHOT.jar) -or !(Test-Path server/gateway/target/gateway-1.0-SNAPSHOT.jar) -or !(Test-Path server/marketing/target/marketing-1.0-SNAPSHOT.jar) -or !(Test-Path server/im/target/im-1.0-SNAPSHOT.jar)) {
+    if ($MockPayment -and (Get-NetTCPConnection -LocalPort 8150 -State Listen -ErrorAction Ignore)) {throw 'Check port 8150'}
+    if ($Build -or ($MockPayment -and !(Test-Path server/payment/target/payment-1.0-SNAPSHOT.jar)) -or !(Test-Path server/search/target/search-1.0-SNAPSHOT.jar) -or !(Test-Path server/core/target/core-1.0-SNAPSHOT.jar) -or !(Test-Path server/gateway/target/gateway-1.0-SNAPSHOT.jar) -or !(Test-Path server/marketing/target/marketing-1.0-SNAPSHOT.jar) -or !(Test-Path server/im/target/im-1.0-SNAPSHOT.jar)) {
         & "$PSScriptRoot/build.ps1"
     }
     if (!(Test-Path apps/web/node_modules/vite/bin/vite.js)) {
         npm.cmd ci --prefix apps/web --legacy-peer-deps --no-audit
         if ($LASTEXITCODE) {throw 'npm ci failed'}
     }
-    & "$PSScriptRoot/db.ps1"
+    & "$PSScriptRoot/db.ps1" -MockPayment:$MockPayment
     & "$PSScriptRoot/services.ps1"
     if($Nacos){
         if($Replica -and (Get-NetTCPConnection -LocalPort 8122 -State Listen -ErrorAction Ignore)){throw 'Port 8122 busy'}
@@ -71,17 +73,38 @@ try {
             [Environment]::SetEnvironmentVariable($name,$value)
         }
     }
+    $env:STARHUB_WECHAT_APP_SECRET=$previous['STARHUB_WECHAT_APP_SECRET']
     Start-StarHubProcess core $java '-Dserver.address=127.0.0.1 -jar server/core/target/core-1.0-SNAPSHOT.jar' $root
     foreach ($name in $ossNames) { [Environment]::SetEnvironmentVariable($name,$null) }
+    $env:STARHUB_WECHAT_APP_SECRET=$null
     $env:DB_PASSWORD=$null
     $env:STARHUB_STUDENT1=$null
     $env:STARHUB_STUDENT2=$null
     $env:STARHUB_STUDENT3=$null
+    if ($MockPayment) {
+        $env:PAYMENT_KEY=[guid]::NewGuid().ToString('N')
+        $env:PAY_DB_PASSWORD=(Get-Content "$state/payment-db.key" -Raw).Trim()
+        $env:PAY_DB_URL='jdbc:mysql://127.0.0.1:13306/starhub_payment?allowPublicKeyRetrieval=true&sslMode=DISABLED&connectionTimeZone=UTC'
+        $hidden=@{}
+        foreach ($name in 'MKT_DB_PASSWORD','IM_DB_PASSWORD','STARHUB_INTERNAL_KEY','STARHUB_JWT_KEY','STARHUB_NACOS_PASSWORD') {
+            $hidden[$name]=[Environment]::GetEnvironmentVariable($name)
+            [Environment]::SetEnvironmentVariable($name,$null)
+        }
+        try {
+            Start-StarHubProcess payment $java '-Xmx192m -jar server/payment/target/payment-1.0-SNAPSHOT.jar --spring.profiles.active=mock' $root
+        } finally {
+            foreach ($name in $hidden.Keys) { [Environment]::SetEnvironmentVariable($name,$hidden[$name]) }
+            $env:PAY_DB_PASSWORD=$null
+        }
+        $env:STARHUB_DINING_ENABLED='true'
+        $env:STARHUB_PAYMENT_MOCK='true'
+    }
     # Marketing verifies Core access tokens and Redis sessions, uses its own starhub_marketing account
     # (from db.ps1) and the internal key for RuoYi commands. It receives no Core database or OSS secret.
     # Claims need RabbitMQ; without the native broker the service answers 503 instead of queueing.
     $env:STARHUB_MARKETING_ASYNC=$env:STARHUB_OUTBOX_ENABLED.ToLowerInvariant()
     Start-StarHubProcess marketing $java '-Xmx256m -Dserver.address=127.0.0.1 -jar server/marketing/target/marketing-1.0-SNAPSHOT.jar' $root
+    $env:PAYMENT_KEY=$null
     $env:MKT_DB_PASSWORD=$null
     # V0.9 IM: same token and session checks as marketing, its own starhub_im account, the internal key
     # for Core's read-only listing/user lookups. No Core database or OSS secret.
@@ -118,6 +141,13 @@ try {
         Start-Sleep 1
     }
     if ($health.data.status -ne 'UP') {throw 'IM route check failed. Inspect .local/im.log and run infra/stop.ps1.'}
+    if ($MockPayment) {
+        $payPid=[int]((Get-Content "$state/payment.pid").Split(' ')[0])
+        if (!(Get-NetTCPConnection -LocalPort 8150 -State Listen -OwningProcess $payPid -ErrorAction Ignore)) {
+            throw 'Payment startup failed. Inspect .local/payment.log and run infra/stop.ps1.'
+        }
+        Write-Host 'Dining mock payment enabled (local simulation only).'
+    }
     Write-Host 'Student: http://127.0.0.1:5173/'
     if (!$StudentOnly) {& "$PSScriptRoot/admin-start.ps1" -Build:$Build}
 } finally {

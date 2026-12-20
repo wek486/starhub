@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { api } from '../../api'
 import { yuan } from '../../format'
+import ListingCover from '../../components/ListingCover.vue'
 
 type Item = { id: string; title: string; priceCent: number; categoryName: string; description: string; status: string }
 const item = ref<Item>()
@@ -20,6 +21,7 @@ onLoad(async (query) => {
 <template>
   <view class="wrap">
     <view v-if="item" class="card">
+      <view class="photo"><ListingCover :item="item" /></view>
       <text class="tag blue">{{ item.categoryName }}</text>
       <text class="title block">{{ item.title }}</text>
       <text class="price block">{{ yuan(item.priceCent) }}</text>
@@ -31,6 +33,7 @@ onLoad(async (query) => {
 </template>
 
 <style scoped>
+.photo { margin: -28rpx -28rpx 26rpx; border-radius: 24rpx 24rpx 0 0; overflow: hidden; }
 .block { display: block; margin-top: 12rpx; }
 .desc { display: block; margin-top: 20rpx; color: #374151; white-space: pre-wrap; }
 </style>

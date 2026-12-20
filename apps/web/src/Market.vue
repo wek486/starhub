@@ -18,6 +18,9 @@ import Orders from './Orders.vue'
 import Coupons from './Coupons.vue'
 import Merchant from './Merchant.vue'
 import Notices from './Notices.vue'
+import Account from './Account.vue'
+import UserPage from './UserPage.vue'
+import Avatar from './Avatar.vue'
 import { notices, refreshUnread, watchUnread } from './notices'
 import Messages from './im/Messages.vue'
 import { im, start as startChat, stop as stopChat, openListing, failure as chatFailure } from './im/client'
@@ -26,7 +29,6 @@ import { trade, tradeError } from './trade'
 import { api, profile } from './auth'
 import './search.css'
 import './im/im.css'
-defineEmits(['devices'])
 
 type Segment = { text: string; hit: boolean }
 type Highlight = {
@@ -75,6 +77,9 @@ const coupons = computed(
 const merchant = computed(() => id.value === 'merchant')
 // V0.14: #notices, the notification center.
 const noticePage = computed(() => id.value === 'notices')
+// V0.24: #account, #account/security, #account/privacy and #user/{id}.
+const accountPage = computed(() => id.value === 'account' || id.value.startsWith('account/'))
+const homepage = computed(() => (id.value.startsWith('user/') ? id.value.slice(5) : ''))
 const stopUnread = watchUnread()
 watch(id, () => refreshUnread())
 // V0.9: #messages and #messages/{conversationId}. The chat connection lives as long as this page,
@@ -495,16 +500,18 @@ const countText = computed(() => {
           badge(notices.unread.total)
         }}</span></a
       >
-      <button aria-label="登录设备" class="account" @click="$emit('devices')">
-        <UserCircle :size="22" /><span>{{ profile?.username }}</span>
-      </button>
+      <a href="#account" aria-label="个人中心" class="account" data-test="account-link">
+        <Avatar v-if="profile?.avatar" :id="profile.avatar" :name="profile.nickname || profile.username" :size="26" /><UserCircle v-else :size="22" /><span>{{ profile?.nickname || profile?.username }}</span>
+      </a>
     </div>
   </header>
   <Publishing v-if="publishing" :key="id" />
   <Orders v-else-if="orders" :route="id" :key="id" />
   <Coupons v-else-if="coupons" :route="id" :key="id" />
   <Merchant v-else-if="merchant" :key="id" />
-  <Notices v-else-if="noticePage" @devices="$emit('devices')" />
+  <Notices v-else-if="noticePage" />
+  <Account v-else-if="accountPage" :route="id" />
+  <UserPage v-else-if="homepage" :user-id="homepage" />
   <Messages v-else-if="messages" :route="id" />
   <main v-else class="wrap">
     <a v-if="id" class="back" href="#"><ArrowLeft :size="20" />返回市集</a>
@@ -617,6 +624,9 @@ const countText = computed(() => {
             >查看我的卖单</a
           >
           <small v-else>展示商品，暂不可预约</small>
+          <a v-if="detail.sellerId && detail.sellerId !== user" :href="'#user/' + detail.sellerId" data-test="seller-home"
+            >卖家主页</a
+          >
           <button @click="favorite(detail.id)">
             <Heart :size="19" />{{
               saved.includes(detail.id) ? '取消收藏' : '收藏商品'

@@ -4,6 +4,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { api } from '../../api'
 import { when, toast } from '../../format'
 import type { CampusEvent } from '../../types'
+import EventCover from '../../components/EventCover.vue'
 
 const event = ref<CampusEvent>()
 const failed = ref('')
@@ -45,6 +46,7 @@ const checkIn = () => run('checkin', 'POST', { code: code.value }, '签到成功
 <template>
   <view class="wrap">
     <view v-if="event" class="card">
+      <EventCover v-if="event.cover" :id="event.cover.id" class="cover" />
       <text class="title">{{ event.title }}</text>
       <text class="muted block">{{ when(event.startsAt) }} – {{ when(event.endsAt) }}</text>
       <text class="muted block">{{ event.place }} · 发起人 {{ event.organizerName }}</text>
@@ -86,6 +88,7 @@ const checkIn = () => run('checkin', 'POST', { code: code.value }, '签到成功
 
 <style scoped>
 .block { display: block; margin-top: 12rpx; }
+.cover { display: block; margin: -28rpx -28rpx 24rpx; }
 .detail { display: block; margin-top: 20rpx; color: #374151; white-space: pre-wrap; }
 .stats { display: flex; gap: 48rpx; margin-top: 24rpx; }
 .num { font-size: 44rpx; font-weight: 700; color: #2563eb; }

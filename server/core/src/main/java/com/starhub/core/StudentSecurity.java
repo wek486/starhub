@@ -64,7 +64,8 @@ public class StudentSecurity {
                 }
                 // V0.9: /internal/im/** (read-only listing and account facts for the IM service) uses the
                 // same internal key as metrics; it is never routed by the gateway.
-                if (req.getRequestURI().startsWith("/internal/metrics") || req.getRequestURI().startsWith("/internal/im/")) {
+                if (req.getRequestURI().startsWith("/internal/metrics") || req.getRequestURI().startsWith("/internal/im/")
+                        || req.getRequestURI().startsWith("/internal/dining/")) {
                     String key=req.getHeader("X-Internal-Key");
                     if (key==null || !java.security.MessageDigest.isEqual(
                             key.getBytes(java.nio.charset.StandardCharsets.UTF_8),
@@ -101,11 +102,12 @@ public class StudentSecurity {
                 .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(r->r.disable()).logout(l->l.disable())
                 .authorizeHttpRequests(a->a
-                    .requestMatchers("/api/v1/ping","/api/v1/auth/login","/api/v1/auth/refresh",
-                            "/api/v1/auth/qr","/api/v1/auth/qr/poll").permitAll()
+                    .requestMatchers("/api/v1/ping","/api/v1/auth/login","/api/v1/auth/wechat","/api/v1/auth/refresh",
+                            "/api/v1/auth/qr","/api/v1/auth/qr/poll",
+                            "/api/v1/auth/password/forgot","/api/v1/auth/password/reset").permitAll()
                     .requestMatchers("/api/v1/admin/**").denyAll()
                     .requestMatchers("/internal/admin/**").hasRole("REVIEWER")
-                    .requestMatchers("/internal/metrics","/internal/metrics/**","/internal/im/**").hasRole("INTERNAL")
+                    .requestMatchers("/internal/metrics","/internal/metrics/**","/internal/im/**","/internal/dining/**").hasRole("INTERNAL")
                     .anyRequest().hasRole("STUDENT"))
                 .exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->error(req,res,401,"请重新登录"))
                         .accessDeniedHandler((req,res,ex)->error(req,res,403,"无权访问")))

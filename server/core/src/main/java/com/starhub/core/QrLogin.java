@@ -36,11 +36,13 @@ class QrLogin {
     private final StudentMapper users;
     private final AuthController auth;
     private final NoticeCenter notices;
+    private final LoginAudit audit;
     private final long ttlSeconds;
     private final SecureRandom random = new SecureRandom();
 
     QrLogin(StringRedisTemplate redis, SessionStore sessions, StudentMapper users, AuthController auth,
-            NoticeCenter notices, @Value("${starhub.qr.ttl-seconds:120}") long ttlSeconds) {
+            NoticeCenter notices, LoginAudit audit, @Value("${starhub.qr.ttl-seconds:120}") long ttlSeconds) {
+        this.audit = audit;
         if (ttlSeconds < 2 || ttlSeconds > 600) throw new IllegalArgumentException("starhub.qr.ttl-seconds");
         this.redis = redis;
         this.sessions = sessions;
@@ -117,7 +119,8 @@ class QrLogin {
             """, List.class);
 
     @PostMapping("/poll")
-    ApiResponse<Status> poll(@RequestBody Poll form, HttpServletResponse response, @RequestAttribute String requestId) {
+    ApiResponse<Status> poll(@RequestBody Poll form, jakarta.servlet.http.HttpServletRequest request,
+                             HttpServletResponse response, @RequestAttribute String requestId) {
         String code = code(form == null ? null : form.code());
         if (form.secret() == null || !form.secret().matches("[0-9a-f]{64}")) throw new ResponseStatusException(BAD_REQUEST, "二维码无效");
         String key = PREFIX + hash(code);
@@ -128,10 +131,12 @@ class QrLogin {
             case "GONE", "USED" -> throw gone(state);
             case "CONFIRMED" -> {
                 long user = Long.parseLong((String) r.get(1));
-                if (users.byId(user) == null) throw SessionStore.unauthorized();
+                var account = users.byId(user);
+                if (account == null || !account.active()) throw SessionStore.unauthorized();
                 String device = Objects.requireNonNullElse((String) redis.opsForHash().get(key, "device"), DEFAULT_DEVICE);
-                var tokens = sessions.open(user, device);
-                notices.signIn(user, tokens.session().sid(), device, true);
+                String network = ClientNetwork.of(request);
+                var tokens = sessions.open(user, device, "QR", network);
+                audit.succeeded(user, tokens.session().sid(), "QR", device, network);
                 return ApiResponse.ok(new Status("CONFIRMED", null, auth.grant(tokens, response)), requestId);
             }
             case "SCANNED" -> { return ApiResponse.ok(new Status("SCANNED", (String) r.get(1), null), requestId); }
@@ -157,7 +162,7 @@ class QrLogin {
                               @RequestAttribute String requestId) {
         String key = PREFIX + hash(code(form == null ? null : form.code()));
         var account = users.byId(student.userId());
-        if (account == null) throw SessionStore.unauthorized();
+        if (account == null || !account.active()) throw SessionStore.unauthorized();
         String r = redis.execute(SCAN, List.of(key), Long.toString(student.userId()), mask(account.username()));
         switch (r) {
             case "GONE", "USED" -> throw gone(r);

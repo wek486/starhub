@@ -66,6 +66,18 @@ public class Chats {
     private final int textLimit, pageLimit;
     private final boolean failAfterInsert;
     private final AtomicLong injected = new AtomicLong();
+    /** V0.24 block list (Core). Optional so unit tests can build Chats without it. */
+    private Blocks blocks;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void blocks(Blocks blocks) {
+        this.blocks = blocks;
+    }
+
+    private void refuseBlocked(long me, long peer) {
+        if (blocks != null && blocks.between(me, peer))
+            throw refuse(HttpStatus.FORBIDDEN, "BLOCKED", "你们之间有一方已将对方拉黑，无法发送消息");
+    }
 
     Chats(JdbcTemplate db, PlatformTransactionManager transactions, Directory directory, Outbox outbox, ObjectMapper json,
           @Value("${starhub.im.text-limit}") int textLimit, @Value("${starhub.im.page-limit}") int pageLimit,
@@ -170,6 +182,7 @@ public class Chats {
         if (existing != null) return view(userId, existing, false);
         if (!listing.shareable(me.campusId()))
             throw refuse(HttpStatus.NOT_FOUND, "LISTING_NOT_VISIBLE", "商品不存在或不可见");
+        refuseBlocked(userId, listing.sellerId());
         try {
             long id = tx.execute(status -> {
                 Instant now = now();
@@ -451,6 +464,7 @@ public class Chats {
         Directory.Listing listing = directory.listing(m.listingId());
         if (listing == null || !listing.chatOpen(m.campusId()))
             throw refuse(HttpStatus.CONFLICT, "READ_ONLY", "商品已下架或不可见，会话仅可查看");
+        refuseBlocked(userId, m.peerId());
         Sent sent;
         try {
             sent = tx.execute(status -> {

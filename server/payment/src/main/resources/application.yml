@@ -1,0 +1,10 @@
+server:
+  address: 127.0.0.1
+  port: 8150
+spring:
+  application.name: starhub-payment
+  datasource:
+    url: ${PAY_DB_URL:jdbc:mysql://127.0.0.1:13306/starhub_payment?connectionTimeZone=UTC}
+    username: starhub_pay
+    password: ${PAY_DB_PASSWORD:}
+    hikari.maximum-pool-size: 4

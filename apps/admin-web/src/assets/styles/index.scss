@@ -11,7 +11,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  font-family: Helvetica Neue, Helvetica, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Arial, sans-serif;
+  font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 
 label {
@@ -175,5 +175,15 @@ aside {
     display: inline-block;
     vertical-align: middle;
     margin-bottom: 10px;
+  }
+}
+
+.app-main .app-container {
+  .el-table { border-radius: 10px; --el-table-header-bg-color: var(--el-fill-color-light); }
+  .el-table th.el-table__cell { color: var(--el-text-color-regular); }
+  .el-button, .el-input__wrapper, .el-select__wrapper { border-radius: 8px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .el-button:not(.is-disabled):active { scale: .97; }
+    .el-table__body td.el-table__cell { transition: background-color .16s; }
   }
 }

@@ -15,6 +15,10 @@ export type Profile = {
   username: string
   campusId: number
   campusName: string
+  // V0.24 account center
+  nickname?: string
+  avatar?: string | null
+  deleteAfter?: string | null
 }
 
 export function login(username: string, password: string, campusId: number) {

@@ -49,6 +49,10 @@ try {
     if ($LASTEXITCODE) {throw 'Failed to configure community moderation permissions'}
     & mysql @client -e 'source infra/admin-v13.sql'
     if ($LASTEXITCODE) {throw 'Failed to configure merchant onboarding permissions'}
+    & mysql @client -e 'source infra/admin-v22.sql'
+    if ($LASTEXITCODE) {throw 'Failed to configure payment permissions'}
+    & mysql @client -e 'source infra/admin-v24.sql'
+    if ($LASTEXITCODE) {throw 'Failed to configure user management permissions'}
     $env:STARHUB_INTERNAL_KEY=(Get-Content "$state/internal.key" -Raw).Trim()
     $env:MYSQL_PWD=$null
     $env:STARHUB_ADMIN_INIT=Get-StarHubAdminKey 'admin' 10
