@@ -4,8 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * V0.24: the network a request came from, reduced to a prefix (IPv4 a.b.*.*, IPv6 first three groups).
- * Only the masked value is ever stored or shown. X-Forwarded-For is trusted only when the direct peer is
- * a loopback address (the local gateway / Nginx); otherwise a client could claim any address.
+ * Only the masked value is ever stored or shown. X-StarHub-Client-IP (set by the gateway) and X-Forwarded-For
+ * are trusted only when the direct peer is a loopback address; otherwise a client could claim any address.
  */
 final class ClientNetwork {
     private ClientNetwork() {}
@@ -13,10 +13,13 @@ final class ClientNetwork {
     static String of(HttpServletRequest request) {
         if (request == null) return "";
         String peer = request.getRemoteAddr();
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && loopback(peer)) {
-            String first = forwarded.split(",")[0].strip();
-            if (!first.isEmpty()) peer = first;
+        if (loopback(peer)) {
+            // The gateway resolves the client from trusted proxies and passes it on; direct calls
+            // from a local proxy (tests, tools) may still use X-Forwarded-For.
+            String resolved = request.getHeader("X-StarHub-Client-IP");
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (resolved != null && !resolved.isBlank()) peer = resolved.strip();
+            else if (forwarded != null && !forwarded.split(",")[0].isBlank()) peer = forwarded.split(",")[0].strip();
         }
         return mask(peer);
     }

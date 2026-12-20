@@ -42,7 +42,7 @@
 
 内部（若依经 `X-Internal-Key` 调用 Core）：`GET /internal/admin/users`、`GET /internal/admin/users/{id}`、`POST /internal/admin/users/{id}/{disable|enable|sign-out|reset-profile|unbind-wechat}`（原因 2–100 字）。IM 经 `GET /internal/im/blocks?a=&b=` 查黑名单（5 秒缓存，Core 不可用时用 10 分钟内的旧结果，再不行放行）。
 
-网关新增两条限流：找回密码按 IP（10 个，0.1/s），发邮箱验证码按用户（5 个，0.05/s）。Core 自己还按账号和邮箱限流。
+网关把按可信代理解析出的客户端地址放进 `X-StarHub-Client-IP` 转给后端（客户端自带的同名头会被替换），Core 的登录记录据此打码显示网络；Spring Cloud Gateway 会丢掉不可信的 X-Forwarded-For，没有这一步线上所有登录都会显示成「本机」。网关新增两条限流：找回密码按 IP（10 个，0.1/s），发邮箱验证码按用户（5 个，0.05/s）。Core 自己还按账号和邮箱限流。
 
 ## 数据库
 
@@ -68,7 +68,7 @@
 | 项目 | 结果 | 说明 |
 |---|---|---|
 | Core + IM 单元测试 | PASS | 87 个（Core 62，含新增 AccountsTest 9 个；IM 25），0 失败 |
-| 网关单元测试 | PASS | 14 个，含新增两条限流规则的加载 |
+| 网关单元测试 | PASS | 14 个，含新增两条限流规则的加载；另加 `ClientIpFilterTest`（3 个断言），并用真实网关 jar + 回显后端验证转发头 |
 | `infra/test-v24.ps1`（新） | PASS | 真实 Core + IM，12 项：登录记录 / 异常登录 / 退出其他设备、资料隐私主页、邮箱绑定、找回密码、微信设密解绑、换绑、黑名单（含 IM 403）、后台停用启用审计、注销与匿名化；邮件用测试类路径里的文件替身，并检查日志里不出现邮箱明文 |
 | `infra/test-v18.ps1 -Wechat` 回归 | PASS | 微信注册、重放、冲突、绑定、扫码兑换 + 外卖链路。注意：该脚本按 PowerShell 7 写的，在本机 5.1 上第 4 行会因原生命令 stderr 直接报错；这次是在副本里把 `$ErrorActionPreference` 改成 Continue 跑的（所有步骤仍按退出码判定），仓库里的脚本没改 |
 | `infra/test-v14.ps1` 回归 | PASS | 扫码登录、踢出与补齐、通知中心、网页 + H5 浏览器流程、网关限流、日志扫描全过；Core 只用 SELECT + SQL 文件里的 31 条表授权运行（含 v23/v24 新授权）。网页端设备入口从弹窗改成了「个人中心 → 账号与安全」，测试已同步。为此临时启动了 MySQL 13306，跑完已关闭 |

@@ -17,4 +17,9 @@ class RateLimitConfiguration {
     RateLimitFilter rateLimitFilter(RateLimiter limiter) {
         return new RateLimitFilter(limiter);
     }
+
+    @Bean
+    ClientIpFilter clientIpFilter(RateLimiter limiter) {
+        return new ClientIpFilter(limiter);
+    }
 }
